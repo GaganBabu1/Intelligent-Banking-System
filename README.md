@@ -1,0 +1,299 @@
+# Intelligent Banking System
+
+An authenticated full-stack banking platform built with Spring Boot and React. The application supports account management, deposits, withdrawals, transfers, transaction history, administrator controls, and explainable transaction-anomaly detection.
+
+## Features
+
+- JWT-based authentication with access and refresh tokens
+- Role-based authorization for administrator endpoints
+- User registration, login, profile viewing, and profile updates
+- Bank account creation and account-status management
+- Deposits, withdrawals, and transfers
+- Four transaction types:
+  - `DEPOSIT`
+  - `WITHDRAW`
+  - `TRANSFER_OUT`
+  - `TRANSFER_IN`
+- Validation for invalid amounts, inactive accounts, insufficient balances, and daily transfer limits
+- Default daily transfer limit of ₹100,000 per account
+- Paginated transaction history with incoming and outgoing transaction views
+- Administrator operations for users, accounts, statistics, account state, and daily-limit resets
+- Explainable anomaly detection based on:
+  - unusually large outgoing transactions,
+  - repeated outgoing activity within one hour,
+  - transaction size relative to account balance, and
+  - daily transfer-limit usage
+- Prioritized administrator anomaly queue with risk scores and contributing factors
+- OpenAPI documentation through Swagger UI
+- Automated backend and frontend validation through GitHub Actions
+
+## Technology Stack
+
+### Backend
+
+- Java 21
+- Spring Boot 4
+- Spring Web MVC
+- Spring Data JPA / Hibernate
+- Spring Security
+- JSON Web Tokens with JJWT
+- MySQL
+- H2 for tests
+- Springdoc OpenAPI
+- Maven
+
+### Frontend
+
+- React
+- Vite
+- React Router
+- Axios
+- ESLint
+
+## Project Structure
+
+```text
+Intelligent-Banking-System/
+├── .github/workflows/ci.yml
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── services/
+│   │   └── styles/
+│   ├── package.json
+│   └── package-lock.json
+├── src/
+│   ├── main/
+│   │   ├── java/com/banking/
+│   │   │   ├── config/
+│   │   │   ├── controller/
+│   │   │   ├── dto/
+│   │   │   ├── entity/
+│   │   │   ├── exception/
+│   │   │   ├── security/
+│   │   │   ├── services/
+│   │   │   └── BankingApplication.java
+│   │   └── resources/
+│   └── test/
+├── pom.xml
+├── mvnw
+└── mvnw.cmd
+```
+
+## Prerequisites
+
+- Java 21
+- MySQL 8 or a compatible MySQL server
+- Node.js 20 or later
+- npm
+
+## Database Setup
+
+Create the application database in MySQL:
+
+```sql
+CREATE DATABASE intelligent_banking_db;
+```
+
+Do not commit real database credentials or JWT secrets. The local backend configuration file is intentionally ignored by Git.
+
+Set the following environment variables before starting the backend:
+
+```powershell
+$env:DB_URL = "jdbc:mysql://localhost:3306/intelligent_banking_db"
+$env:DB_USER = "root"
+$env:DB_PASSWORD = "your-database-password"
+$env:JWT_SECRET = "replace-with-a-secure-secret-at-least-256-bits-long"
+```
+
+The example configuration is available at:
+
+```text
+src/main/resources/application.properties.example
+```
+
+The backend listens on port `8080` by default.
+
+## Run the Backend
+
+From the repository root:
+
+### Windows
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+### Linux or macOS
+
+```bash
+chmod +x ./mvnw
+./mvnw spring-boot:run
+```
+
+The backend is available at:
+
+```text
+http://localhost:8080
+```
+
+## Run the Frontend
+
+Open a second terminal:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Vite prints the local frontend URL when it starts, normally:
+
+```text
+http://localhost:5173
+```
+
+The frontend API client expects the backend at:
+
+```text
+http://localhost:8080/api
+```
+
+## API Overview
+
+All API routes use the `/api` prefix.
+
+### Authentication
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `POST` | `/api/auth/register` | Register a user |
+| `POST` | `/api/auth/login` | Authenticate a user |
+| `POST` | `/api/auth/refresh` | Refresh an access token |
+
+### User Profile
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/user/profile/{userId}` | Retrieve a user profile |
+| `PUT` | `/api/user/profile/{userId}` | Update a user profile |
+
+### Accounts and Transactions
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `POST` | `/api/accounts` | Create an account |
+| `GET` | `/api/accounts/{id}` | Retrieve an account |
+| `GET` | `/api/accounts/user/{userId}` | List a user's accounts |
+| `POST` | `/api/accounts/deposit` | Deposit funds |
+| `POST` | `/api/accounts/withdraw` | Withdraw funds |
+| `POST` | `/api/accounts/transfer` | Transfer funds |
+| `GET` | `/api/accounts/{id}/transactions` | List account transactions |
+| `GET` | `/api/accounts/{id}/transactions/outgoing` | List outgoing transactions |
+| `GET` | `/api/accounts/{id}/transactions/incoming` | List incoming transactions |
+| `GET` | `/api/accounts/transaction/{transactionRef}` | Retrieve transaction details |
+
+### Administrator Operations
+
+Administrator endpoints are protected by role-based authorization.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/admin/users` | List users |
+| `GET` | `/api/admin/accounts` | List accounts |
+| `GET` | `/api/admin/statistics` | Retrieve system statistics |
+| `POST` | `/api/admin/users/{userId}/disable` | Disable a user |
+| `POST` | `/api/admin/users/{userId}/lock` | Lock a user |
+| `POST` | `/api/admin/accounts/{accountNumber}/freeze` | Freeze an account |
+| `POST` | `/api/admin/accounts/{accountNumber}/unfreeze` | Unfreeze an account |
+| `POST` | `/api/admin/accounts/{accountNumber}/close` | Close an account |
+| `POST` | `/api/admin/reset-daily-limits` | Reset daily transfer usage |
+| `GET` | `/api/admin/insights/anomaly-queue` | Retrieve explainable anomaly items |
+
+## API Documentation
+
+With the backend running, open:
+
+```text
+http://localhost:8080/swagger-ui.html
+```
+
+The OpenAPI JSON document is available at:
+
+```text
+http://localhost:8080/api-docs
+```
+
+## Testing and Validation
+
+### Backend
+
+Run the backend test suite:
+
+```powershell
+.\mvnw.cmd clean test
+```
+
+Backend tests use the test profile and H2, so a running MySQL server is not required for the test command.
+
+### Frontend
+
+Run frontend linting and the production build:
+
+```powershell
+cd frontend
+npm ci
+npm run lint
+npm run build
+```
+
+## Continuous Integration
+
+The workflow in `.github/workflows/ci.yml` runs on pushes to `main` and pull requests targeting `main`.
+
+The backend job:
+
+1. Sets up Java 21.
+2. Makes the Maven wrapper executable.
+3. Runs backend tests and the Maven package lifecycle.
+
+The frontend job:
+
+1. Sets up Node.js 20.
+2. Installs the locked npm dependency tree with `npm ci`.
+3. Runs ESLint.
+4. Builds the production frontend bundle.
+
+## Git Workflow
+
+Feature development follows a pull-request workflow:
+
+```text
+main
+  └── feature/<feature-name>
+```
+
+Create a feature branch from the latest `main`, make focused changes, run the relevant validation commands, commit the feature, push the branch, and open a pull request into `main`.
+
+Example:
+
+```powershell
+git switch main
+git pull origin main
+git switch -c feature/account-improvements
+
+# Make and validate changes
+git add <specific-files>
+git commit -m "feat: describe the feature"
+git push -u origin feature/account-improvements
+```
+
+## Security Notes
+
+- Never commit `application.properties` containing real credentials.
+- Never commit `.env` files or production secrets.
+- Use a strong randomly generated JWT secret outside source control.
+- Use HTTPS and secure secret storage when deploying the application.
+- Review authorization rules whenever adding a new protected endpoint.
