@@ -3,16 +3,24 @@ package com.banking;
 import com.banking.dto.BankAccountResponse;
 import com.banking.entity.BankAccount;
 import com.banking.entity.Transaction;
+import com.banking.entity.User;
 import com.banking.exception.AccountNotFoundException;
 import com.banking.exception.InsufficientBalanceException;
 import com.banking.exception.InvalidAmountException;
 import com.banking.repository.BankAccountRepository;
 import com.banking.repository.TransactionRepository;
+import com.banking.security.OwnershipAuthorizationService;
 import com.banking.services.TransactionService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,6 +37,8 @@ class TransactionServiceTests {
 
     private static final Long ACCOUNT_NUMBER = 123456L;
     private static final Long RECEIVER_ACCOUNT_NUMBER = 654321L;
+    private static final Long OWNER_USER_ID = 101L;
+    private static final Long OTHER_USER_ID = 202L;
 
     private BankAccountRepository accountRepository;
     private TransactionRepository transactionRepository;
@@ -38,7 +48,23 @@ class TransactionServiceTests {
     void setUp() {
         accountRepository = mock(BankAccountRepository.class);
         transactionRepository = mock(TransactionRepository.class);
-        service = new TransactionService(accountRepository, transactionRepository);
+        service = new TransactionService(
+                accountRepository,
+                transactionRepository,
+                new OwnershipAuthorizationService(accountRepository)
+        );
+        var authentication = new UsernamePasswordAuthenticationToken(
+                "owner@example.com",
+                null,
+                List.of(new SimpleGrantedAuthority("ROLE_USER"))
+        );
+        authentication.setDetails(OWNER_USER_ID);
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+    }
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
     }
 
     @Test
@@ -77,6 +103,24 @@ class TransactionServiceTests {
     }
 
     @Test
+    void rejectsNonFiniteAmountsForDepositsWithdrawalsAndTransfers() {
+        for (Double amount : new Double[]{
+                Double.NaN,
+                Double.POSITIVE_INFINITY,
+                Double.NEGATIVE_INFINITY
+        }) {
+            assertThatThrownBy(() -> service.deposit(ACCOUNT_NUMBER, amount))
+                    .isInstanceOf(InvalidAmountException.class);
+            assertThatThrownBy(() -> service.withdraw(ACCOUNT_NUMBER, amount))
+                    .isInstanceOf(InvalidAmountException.class);
+            assertThatThrownBy(() -> service.transfer(ACCOUNT_NUMBER, RECEIVER_ACCOUNT_NUMBER, amount))
+                    .isInstanceOf(InvalidAmountException.class);
+        }
+
+        verifyNoInteractions(accountRepository, transactionRepository);
+    }
+
+    @Test
     void rejectsDepositWhenAccountDoesNotExist() {
         when(accountRepository.findById(ACCOUNT_NUMBER)).thenReturn(Optional.empty());
 
@@ -102,6 +146,21 @@ class TransactionServiceTests {
                     .hasMessage("Account is not active");
         }
 
+        verify(accountRepository, never()).save(any(BankAccount.class));
+        verifyNoInteractions(transactionRepository);
+    }
+
+    @Test
+    void rejectsDepositAndWithdrawalFromAnotherUsersAccount() {
+        BankAccount account = activeAccount(ACCOUNT_NUMBER, 100.0, 100000.0, 0.0, OTHER_USER_ID);
+        when(accountRepository.findById(ACCOUNT_NUMBER)).thenReturn(Optional.of(account));
+
+        assertThatThrownBy(() -> service.deposit(ACCOUNT_NUMBER, 25.0))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.withdraw(ACCOUNT_NUMBER, 25.0))
+                .isInstanceOf(AccessDeniedException.class);
+
+        assertThat(account.getBalance()).isEqualTo(100.0);
         verify(accountRepository, never()).save(any(BankAccount.class));
         verifyNoInteractions(transactionRepository);
     }
@@ -205,7 +264,13 @@ class TransactionServiceTests {
     @Test
     void transfersFundsAndSavesOutgoingAndIncomingTransactions() {
         BankAccount sender = activeAccount(ACCOUNT_NUMBER, 100.0, 50.0, 20.0);
-        BankAccount receiver = activeAccount(RECEIVER_ACCOUNT_NUMBER, 50.0, 100.0, 0.0);
+        BankAccount receiver = activeAccount(
+                RECEIVER_ACCOUNT_NUMBER,
+                50.0,
+                100.0,
+                0.0,
+                OTHER_USER_ID
+        );
         when(accountRepository.findById(ACCOUNT_NUMBER)).thenReturn(Optional.of(sender));
         when(accountRepository.findById(RECEIVER_ACCOUNT_NUMBER)).thenReturn(Optional.of(receiver));
         when(accountRepository.save(any(BankAccount.class)))
@@ -240,6 +305,22 @@ class TransactionServiceTests {
         assertThat(incoming.getAmount()).isEqualTo(30.0);
         assertThat(incoming.getBalanceBefore()).isEqualTo(50.0);
         assertThat(incoming.getBalanceAfter()).isEqualTo(80.0);
+    }
+
+    @Test
+    void rejectsTransferFromAnotherUsersAccount() {
+        BankAccount sender = activeAccount(ACCOUNT_NUMBER, 100.0, 100.0, 0.0, OTHER_USER_ID);
+        BankAccount receiver = activeAccount(RECEIVER_ACCOUNT_NUMBER, 50.0, 100.0, 0.0);
+        when(accountRepository.findById(ACCOUNT_NUMBER)).thenReturn(Optional.of(sender));
+        when(accountRepository.findById(RECEIVER_ACCOUNT_NUMBER)).thenReturn(Optional.of(receiver));
+
+        assertThatThrownBy(() -> service.transfer(ACCOUNT_NUMBER, RECEIVER_ACCOUNT_NUMBER, 10.0))
+                .isInstanceOf(AccessDeniedException.class);
+
+        assertThat(sender.getBalance()).isEqualTo(100.0);
+        assertThat(receiver.getBalance()).isEqualTo(50.0);
+        verify(accountRepository, never()).save(any(BankAccount.class));
+        verifyNoInteractions(transactionRepository);
     }
 
     @Test
@@ -350,12 +431,25 @@ class TransactionServiceTests {
     }
 
     private BankAccount activeAccount(Long accountNumber, double balance, double limit, double used) {
+        return activeAccount(accountNumber, balance, limit, used, OWNER_USER_ID);
+    }
+
+    private BankAccount activeAccount(
+            Long accountNumber,
+            double balance,
+            double limit,
+            double used,
+            Long ownerUserId
+    ) {
         BankAccount account = new BankAccount();
         account.setAccountNumber(accountNumber);
         account.setAccountHolderName("Test Account");
         account.setBalance(balance);
         account.setDailyTransferLimit(limit);
         account.setDailyTransferUsed(used);
+        User owner = new User();
+        owner.setId(ownerUserId);
+        account.setUser(owner);
         return account;
     }
 }

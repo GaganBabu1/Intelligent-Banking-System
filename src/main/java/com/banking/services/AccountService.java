@@ -7,6 +7,8 @@ import com.banking.entity.User;
 import com.banking.repository.BankAccountRepository;
 import com.banking.repository.UserRepository;
 import com.banking.exception.AccountNotFoundException;
+import com.banking.exception.InvalidAmountException;
+import com.banking.security.OwnershipAuthorizationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,19 +21,27 @@ public class AccountService {
 
     private final BankAccountRepository accountRepository;
     private final UserRepository userRepository;
+    private final OwnershipAuthorizationService ownershipAuthorizationService;
 
     public AccountService(
             BankAccountRepository accountRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            OwnershipAuthorizationService ownershipAuthorizationService
     ) {
         this.accountRepository = accountRepository;
         this.userRepository = userRepository;
+        this.ownershipAuthorizationService = ownershipAuthorizationService;
     }
 
     public BankAccountResponse createAccount(
             CreateAccountRequest request,
             Long userId
     ) {
+        if (!Double.isFinite(request.getBalance()) || request.getBalance() <= 0) {
+            throw new InvalidAmountException("Initial balance must be positive and finite");
+        }
+        ownershipAuthorizationService.ensureUserAccess(userId);
+
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
@@ -56,12 +66,14 @@ public class AccountService {
                 .orElseThrow(() ->
                         new IllegalArgumentException("Account not found: " + accountNumber)
                 );
+        ownershipAuthorizationService.ensureAccountAccess(account);
 
         return toResponse(account);
     }
 
     @Transactional(readOnly = true)
     public List<BankAccountResponse> getUserAccounts(Long userId) {
+        ownershipAuthorizationService.ensureUserAccess(userId);
         return accountRepository.findByUserId(userId)
                 .stream()
                 .map(this::toResponse)

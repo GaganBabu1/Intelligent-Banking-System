@@ -6,6 +6,7 @@ import com.banking.dto.RegisterRequest;
 import com.banking.entity.User;
 import com.banking.repository.UserRepository;
 import com.banking.security.JwtTokenProvider;
+import com.banking.security.OwnershipAuthorizationService;
 import com.banking.dto.UpdateProfileRequest;
 import com.banking.dto.UserDTO;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -24,17 +25,20 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final AuthenticationManager authenticationManager;
+    private final OwnershipAuthorizationService ownershipAuthorizationService;
 
     public UserService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             JwtTokenProvider jwtTokenProvider,
-            AuthenticationManager authenticationManager
+            AuthenticationManager authenticationManager,
+            OwnershipAuthorizationService ownershipAuthorizationService
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
         this.authenticationManager = authenticationManager;
+        this.ownershipAuthorizationService = ownershipAuthorizationService;
     }
 
     public AuthResponse register(RegisterRequest request) {
@@ -116,6 +120,7 @@ public class UserService {
     }
 
     public UserDTO getUserProfile(Long userId) {
+    ownershipAuthorizationService.ensureUserAccess(userId);
     User user = userRepository.findById(userId)
             .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
@@ -126,6 +131,7 @@ public UserDTO updateUserProfile(
         Long userId,
         UpdateProfileRequest request
 ) {
+    ownershipAuthorizationService.ensureUserAccess(userId);
     User user = userRepository.findById(userId)
             .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
