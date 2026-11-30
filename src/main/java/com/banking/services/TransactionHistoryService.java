@@ -3,6 +3,7 @@ package com.banking.services;
 import com.banking.dto.TransactionDTO;
 import com.banking.entity.Transaction;
 import com.banking.repository.TransactionRepository;
+import com.banking.security.OwnershipAuthorizationService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -17,11 +18,14 @@ import java.util.List;
 public class TransactionHistoryService {
 
     private final TransactionRepository transactionRepository;
+    private final OwnershipAuthorizationService ownershipAuthorizationService;
 
     public TransactionHistoryService(
-            TransactionRepository transactionRepository
+            TransactionRepository transactionRepository,
+            OwnershipAuthorizationService ownershipAuthorizationService
     ) {
         this.transactionRepository = transactionRepository;
+        this.ownershipAuthorizationService = ownershipAuthorizationService;
     }
 
     public Page<TransactionDTO> getTransactionHistory(
@@ -29,6 +33,7 @@ public class TransactionHistoryService {
             int page,
             int size
     ) {
+        ownershipAuthorizationService.ensureAccountAccess(accountNumber);
         Pageable pageable = PageRequest.of(
                 page,
                 size,
@@ -45,6 +50,7 @@ public class TransactionHistoryService {
             int page,
             int size
     ) {
+        ownershipAuthorizationService.ensureAccountAccess(accountNumber);
         Pageable pageable = PageRequest.of(
                 page,
                 size,
@@ -61,6 +67,7 @@ public class TransactionHistoryService {
             int page,
             int size
     ) {
+        ownershipAuthorizationService.ensureAccountAccess(accountNumber);
         Pageable pageable = PageRequest.of(
                 page,
                 size,
@@ -73,10 +80,15 @@ public class TransactionHistoryService {
     }
 
     public TransactionDTO getTransactionByRef(String transactionRef) {
-        return transactionRepository
+        Transaction transaction = transactionRepository
                 .findByTransactionRef(transactionRef)
-                .map(this::toDTO)
                 .orElse(null);
+        if (transaction == null) {
+            return null;
+        }
+
+        ownershipAuthorizationService.ensureTransactionAccess(transaction);
+        return toDTO(transaction);
     }
 
     private TransactionDTO toDTO(Transaction transaction) {

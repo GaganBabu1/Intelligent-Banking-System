@@ -8,6 +8,7 @@ import com.banking.exception.InsufficientBalanceException;
 import com.banking.exception.InvalidAmountException;
 import com.banking.repository.BankAccountRepository;
 import com.banking.repository.TransactionRepository;
+import com.banking.security.OwnershipAuthorizationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,13 +20,16 @@ public class TransactionService {
 
     private final BankAccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
+    private final OwnershipAuthorizationService ownershipAuthorizationService;
 
     public TransactionService(
             BankAccountRepository accountRepository,
-            TransactionRepository transactionRepository
+            TransactionRepository transactionRepository,
+            OwnershipAuthorizationService ownershipAuthorizationService
     ) {
         this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
+        this.ownershipAuthorizationService = ownershipAuthorizationService;
     }
 
     public BankAccountResponse deposit(Long accountNumber, Double amount) {
@@ -34,6 +38,7 @@ public class TransactionService {
         BankAccount account = accountRepository.findById(accountNumber)
                 .orElseThrow(() -> new AccountNotFoundException(accountNumber));
 
+        ownershipAuthorizationService.ensureAccountAccess(account);
         ensureAccountIsActive(account);
 
         Double balanceBefore = account.getBalance();
@@ -62,6 +67,7 @@ public class TransactionService {
         BankAccount account = accountRepository.findById(accountNumber)
                 .orElseThrow(() -> new AccountNotFoundException(accountNumber));
 
+        ownershipAuthorizationService.ensureAccountAccess(account);
         ensureAccountIsActive(account);
 
         if (amount > account.getBalance()) {
@@ -91,9 +97,9 @@ public class TransactionService {
     }
 
     private void validateAmount(Double amount) {
-        if (amount == null || amount <= 0) {
+        if (amount == null || !Double.isFinite(amount) || amount <= 0) {
             throw new InvalidAmountException(
-                    "Amount must be greater than 0"
+                    "Amount must be finite and greater than 0"
             );
         }
     }
@@ -136,9 +142,9 @@ public class TransactionService {
         );
     }
 
-    if (amount == null || amount <= 0) {
+    if (amount == null || !Double.isFinite(amount) || amount <= 0) {
         throw new InvalidAmountException(
-                "Amount must be greater than 0"
+                "Amount must be finite and greater than 0"
         );
     }
 
@@ -146,6 +152,8 @@ public class TransactionService {
             .orElseThrow(() ->
                     new AccountNotFoundException(fromAccountNumber)
             );
+
+    ownershipAuthorizationService.ensureAccountAccess(sender);
 
     BankAccount receiver = accountRepository.findById(toAccountNumber)
             .orElseThrow(() ->
