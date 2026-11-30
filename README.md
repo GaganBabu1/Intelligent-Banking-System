@@ -6,6 +6,7 @@ An authenticated full-stack banking platform built with Spring Boot and React. T
 
 - JWT-based authentication with access and refresh tokens
 - Role-based authorization for administrator endpoints
+- Account, profile, and transaction-history access is restricted to the owning user; administrators retain cross-user access
 - User registration, login, profile viewing, and profile updates
 - Bank account creation and account-status management
 - Deposits, withdrawals, and transfers
@@ -14,7 +15,7 @@ An authenticated full-stack banking platform built with Spring Boot and React. T
   - `WITHDRAW`
   - `TRANSFER_OUT`
   - `TRANSFER_IN`
-- Validation for invalid amounts, inactive accounts, insufficient balances, and daily transfer limits
+- Validation for non-positive and non-finite amounts, inactive accounts, insufficient balances, and daily transfer limits
 - Default daily transfer limit of ₹100,000 per account
 - Paginated transaction history with incoming and outgoing transaction views
 - Administrator operations for users, accounts, statistics, account state, and daily-limit resets
@@ -49,6 +50,33 @@ An authenticated full-stack banking platform built with Spring Boot and React. T
 - React Router
 - Axios
 - ESLint
+
+## Architecture
+
+The application uses a layered backend: REST controllers handle HTTP requests, services implement application rules, and Spring Data repositories persist entities through JPA/Hibernate.
+
+```mermaid
+flowchart LR
+    Browser["React frontend"] -->|HTTP / JSON + JWT| Filter["Spring Security JWT filter"]
+    Filter --> Controller["REST controllers"]
+    Controller --> Service["Application services"]
+    Service --> Authorization["Role and ownership checks"]
+    Service --> Repository["Spring Data JPA repositories"]
+    Repository --> ORM["JPA / Hibernate"]
+    ORM --> Database[("MySQL")]
+    ORM -. "test profile" .-> H2[("H2 in-memory database")]
+```
+
+### Transfer processing
+
+`TransactionService` runs deposit, withdrawal, and transfer operations inside Spring transactions. For a transfer, it validates the request and sender's ownership, checks both accounts are active, then updates both balances and the sender's daily usage. It records outgoing and incoming transaction entries in the same transaction, so a persistence failure rolls back the balance changes and records together. The H2 persistence tests verify both a committed transfer and rollback when the incoming record cannot be inserted.
+
+### Security and design decisions
+
+- The API is stateless and authenticates requests with JWTs. Role checks protect administrator endpoints; service-level ownership checks restrict users to their own accounts and profiles, while administrators can access across users.
+- Account balances, transaction amounts, and recorded before/after balances currently use Java `Double`, not `BigDecimal`. This is a known limitation because binary floating-point is not exact decimal money arithmetic.
+- Transfers use a database transaction for atomicity, but there is no explicit account-row lock or optimistic version check to protect against concurrent balance updates.
+- Transaction references identify recorded transactions; transfer requests do not include an idempotency key, so retry deduplication is not implemented.
 
 ## Project Structure
 
