@@ -8,8 +8,6 @@ A full-stack banking platform with role-based access control, idempotent transac
 
 ## Screenshots
 
-| User Dashboard & AI Ledger Insights | Step-Up Verification (`/transfer`) | Admin Anomaly Queue (`/admin/audit`) |
-| :---: | :---: | :---: |
 | ![Dashboard](./frontend/public/screenshots/Dashboard.png) | ![Step-Up Modal](./frontend/public/screenshots/stepu-up-modal.png) | ![Admin Audit](./frontend/public/screenshots/admin-audit.png) |
 
 ---
