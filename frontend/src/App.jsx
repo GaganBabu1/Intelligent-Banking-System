@@ -1,6 +1,6 @@
 
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import ToastContainer from './components/ToastContainer';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -9,6 +9,7 @@ import Layout from './components/Layout';
 // Auth Pages
 import Login from './components/Login';
 import Register from './components/Register';
+import Welcome from './components/Welcome';
 
 // User Pages
 import Dashboard from './components/Dashboard';
@@ -24,6 +25,11 @@ import AdminDashboard from './components/AdminDashboard';
 
 import './App.css';
 
+const HomeRoute = () => {
+  const { isAuthenticated } = useAuth();
+  return isAuthenticated ? <Dashboard /> : <Welcome />;
+};
+
 function App() {
   return (
     <Router>
@@ -35,21 +41,20 @@ function App() {
             {/* Public Routes */}
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/welcome" element={<Welcome />} />
 
             {/* Protected User Routes */}
             <Route 
               path="/" 
               element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
+                <HomeRoute />
               } 
             />
             <Route 
               path="/accounts" 
               element={
                 <ProtectedRoute>
-                  <Dashboard />
+                  <Dashboard view="accounts" />
                 </ProtectedRoute>
               } 
             />

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { accountAPI } from '../services/api';
+import '../styles/MoneyMovement.css';
 
 const Deposit = () => {
   const navigate = useNavigate();
@@ -118,26 +119,27 @@ const Deposit = () => {
   };
 
   const isBusy = loading || accountsLoading;
+  const addQuickAmount = (value) => {
+    setFormData(prev => ({
+      ...prev,
+      amount: String(Number(prev.amount || 0) + value)
+    }));
+  };
 
   return (
-    <div className="fade-in">
-      <div className="card" style={{ maxWidth: '720px', margin: '0 auto' }}>
-        <div className="card-header">
-          <h2>Deposit Money</h2>
-          <p>Add funds to one of your bank accounts</p>
-        </div>
+    <div className="money-page">
+      <header className="money-page-header">
+        <h1>Deposit Money</h1>
+        <p>Add funds instantly to your BankHub account</p>
+      </header>
 
-        {error && (
-          <div className="alert alert-danger">
-            <span>⚠️</span>
-            <span>{error}</span>
-          </div>
-        )}
+      {error && <div className="money-alert money-alert-error" role="alert">{error}</div>}
 
+      <section className="money-card money-centered-card">
         {!response ? (
           <form onSubmit={handleSubmit}>
-            <div className="form-group">
-              <label htmlFor="accountNumber">Select Account *</label>
+            <div className="money-field">
+              <label htmlFor="accountNumber">Select Account</label>
               <select
                 id="accountNumber"
                 name="accountNumber"
@@ -149,115 +151,80 @@ const Deposit = () => {
                 <option value="">Choose an account</option>
                 {accounts.map(account => (
                   <option key={account.accountNumber} value={account.accountNumber}>
-                    #{account.accountNumber} - {account.accountHolderName} ({account.accountStatus})
+                    ACC-{account.accountNumber} — ₹{Number(account.balance || 0).toLocaleString('en-IN')}
                   </option>
                 ))}
               </select>
               {accountsLoading ? (
-                <small style={{ color: 'var(--text-light)', marginTop: '0.25rem' }}>Loading your accounts...</small>
+                <small>Loading your accounts...</small>
               ) : accounts.length === 0 ? (
-                <small style={{ color: 'var(--text-light)', marginTop: '0.25rem' }}>
-                  No accounts available. Create an account first.
-                </small>
+                <small>No accounts available. Create an account first.</small>
               ) : selectedAccount ? (
-                <small style={{ color: 'var(--text-light)', marginTop: '0.25rem' }}>
-                  Available balance: ₹{Number(selectedAccount.balance || 0).toLocaleString()}
-                </small>
+                <small>Available balance: <span className="money-mono">₹{Number(selectedAccount.balance || 0).toLocaleString('en-IN')}</span></small>
               ) : null}
             </div>
 
-            <div className="form-group">
-              <label htmlFor="amount">Amount (₹) *</label>
-              <input
-                type="number"
-                id="amount"
-                name="amount"
-                placeholder="0.00"
-                value={formData.amount}
-                onChange={handleChange}
-                step="0.01"
-                min="0.01"
-                disabled={isBusy || accounts.length === 0}
-                required
-              />
-              <small style={{ color: 'var(--text-light)', marginTop: '0.25rem' }}>
-                Deposits are credited instantly and reflected in the account balance.
-              </small>
+            <div className="money-field">
+              <label htmlFor="amount">Amount (₹)</label>
+              <div className="money-input-wrap money-input-large">
+                <span className="money-input-prefix" aria-hidden="true">₹</span>
+                <input
+                  className="money-currency-input"
+                  type="number"
+                  id="amount"
+                  name="amount"
+                  placeholder="0.00"
+                  value={formData.amount}
+                  onChange={handleChange}
+                  step="0.01"
+                  min="0.01"
+                  disabled={isBusy || accounts.length === 0}
+                  required
+                />
+              </div>
+              <small>Deposits are credited instantly and reflected in the account balance.</small>
             </div>
 
-            <div style={{ display: 'flex', gap: '1rem', marginTop: '2rem' }}>
-              <button
-                type="submit"
-                className="btn btn-success"
-                disabled={isBusy || accounts.length === 0}
-                style={{ flex: 1 }}
-              >
-                {loading ? 'Processing...' : 'Deposit Money'}
+            <div className="money-quick-amounts" aria-label="Quick deposit amounts">
+              {[1000, 5000, 10000].map(value => (
+                <button
+                  key={value}
+                  type="button"
+                  className="money-quick-chip"
+                  onClick={() => addQuickAmount(value)}
+                  disabled={isBusy || accounts.length === 0}
+                >
+                  +₹{value.toLocaleString('en-IN')}
+                </button>
+              ))}
+            </div>
+
+            <div className="money-actions">
+              <button type="submit" className="money-primary-button" disabled={isBusy || accounts.length === 0}>
+                {loading ? 'Processing...' : 'Confirm Deposit'}
               </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => navigate('/')}
-                disabled={isBusy}
-                style={{ flex: 1, background: 'var(--border)', color: 'var(--text-dark)' }}
-              >
+              <button type="button" className="money-secondary-button" onClick={() => navigate('/')} disabled={isBusy}>
                 Cancel
               </button>
             </div>
           </form>
         ) : (
-          <div className="fade-in">
-            <div className="alert alert-success">
-              <span>✅</span>
-              <span>Deposit successful.</span>
-            </div>
-
-            <div style={{ display: 'grid', gap: '1rem' }}>
-              <div style={{ padding: '1rem', background: 'var(--light)', borderRadius: '8px', borderLeft: '4px solid var(--primary)' }}>
-                <p style={{ margin: '0 0 0.5rem 0', color: 'var(--text-light)', fontSize: '0.9rem' }}>Account Number</p>
-                <p style={{ margin: 0, fontSize: '1.3rem', fontWeight: 600 }}>{response.accountNumber}</p>
-              </div>
-
-              <div style={{ padding: '1rem', background: 'var(--light)', borderRadius: '8px', borderLeft: '4px solid var(--info, var(--secondary))' }}>
-                <p style={{ margin: '0 0 0.5rem 0', color: 'var(--text-light)', fontSize: '0.9rem' }}>Account Holder</p>
-                <p style={{ margin: 0, fontSize: '1.3rem', fontWeight: 600 }}>{response.accountHolderName}</p>
-              </div>
-
-              <div style={{ padding: '1rem', background: 'var(--light)', borderRadius: '8px', borderLeft: '4px solid var(--success)' }}>
-                <p style={{ margin: '0 0 0.5rem 0', color: 'var(--text-light)', fontSize: '0.9rem' }}>Amount Deposited</p>
-                <p style={{ margin: 0, fontSize: '1.5rem', fontWeight: 600, color: 'var(--success)' }}>
-                  +₹{Number(formData.amount || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
-                </p>
-              </div>
-
-              {response.balance !== undefined && (
-                <div style={{ padding: '1rem', background: 'var(--light)', borderRadius: '8px', borderLeft: '4px solid var(--primary)' }}>
-                  <p style={{ margin: '0 0 0.5rem 0', color: 'var(--text-light)', fontSize: '0.9rem' }}>New Balance</p>
-                  <p style={{ margin: 0, fontSize: '1.5rem', fontWeight: 600 }}>
-                    ₹{Number(response.balance).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
-                  </p>
-                </div>
-              )}
-
-              {response.transactionRef && (
-                <div style={{ padding: '1rem', background: 'var(--light)', borderRadius: '8px', borderLeft: '4px solid var(--secondary)' }}>
-                  <p style={{ margin: '0 0 0.5rem 0', color: 'var(--text-light)', fontSize: '0.9rem' }}>Transaction Reference</p>
-                  <p style={{ margin: 0, fontSize: '0.95rem', fontWeight: 600, wordBreak: 'break-all' }}>{response.transactionRef}</p>
-                </div>
-              )}
-            </div>
-
-            <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
-              <button type="button" onClick={resetForm} className="btn btn-secondary" style={{ flex: 1 }}>
-                Deposit More Money
-              </button>
-              <button type="button" onClick={() => navigate('/history')} className="btn" style={{ flex: 1, background: 'var(--border)', color: 'var(--text-dark)' }}>
-                View History
-              </button>
+          <div className="money-success-content">
+            <div className="money-alert money-alert-success" role="status">Deposit successful.</div>
+            <dl className="money-result-list">
+              <div><dt>Account Number</dt><dd className="money-mono">ACC-{response.accountNumber}</dd></div>
+              <div><dt>Account Holder</dt><dd>{response.accountHolderName}</dd></div>
+              <div><dt>Amount Deposited</dt><dd className="money-mono money-positive">+₹{Number(formData.amount || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</dd></div>
+              {response.balance !== undefined && <div><dt>New Balance</dt><dd className="money-mono">₹{Number(response.balance).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</dd></div>}
+              {response.transactionRef && <div><dt>Transaction Reference</dt><dd className="money-mono">{response.transactionRef}</dd></div>}
+            </dl>
+            <div className="money-actions">
+              <button type="button" onClick={resetForm} className="money-primary-button">Deposit More Money</button>
+              <button type="button" onClick={() => navigate('/history')} className="money-secondary-button">View History</button>
             </div>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 };

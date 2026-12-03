@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { accountAPI } from '../services/api';
+import '../styles/MoneyMovement.css';
 
 const Transfer = () => {
   const navigate = useNavigate();
@@ -151,187 +152,147 @@ const Transfer = () => {
   };
 
   const isBusy = loading || accountsLoading;
+  const dailyUsagePercent = fromAccountDetails?.dailyTransferLimit
+    ? Math.min(
+      (Number(fromAccountDetails.dailyTransferUsed || 0) / Number(fromAccountDetails.dailyTransferLimit)) * 100,
+      100
+    )
+    : 0;
+  const dailyLimit = Number(fromAccountDetails?.dailyTransferLimit || 0);
+  const dailyUsed = Number(fromAccountDetails?.dailyTransferUsed || 0);
 
   return (
-    <div className="fade-in">
-      <div className="card" style={{ maxWidth: '760px', margin: '0 auto' }}>
-        <div className="card-header">
-          <h2>Transfer Money</h2>
-          <p>Send money between accounts and track your remaining daily limit</p>
-        </div>
+    <div className="money-page">
+      <header className="money-page-header">
+        <h1>Transfer Money</h1>
+        <p>Send funds securely between BankHub accounts</p>
+      </header>
 
-        {error && (
-          <div className="alert alert-danger">
-            <span>⚠️</span>
-            <span>{error}</span>
-          </div>
-        )}
+      {error && <div className="money-alert money-alert-error" role="alert">{error}</div>}
 
-        {!response ? (
-          <form onSubmit={handleSubmit}>
-            <div className="form-group">
-              <label htmlFor="fromAccount">From Account *</label>
-              <select
-                id="fromAccount"
-                name="fromAccount"
-                value={formData.fromAccount}
-                onChange={handleChange}
-                disabled={isBusy || accounts.length === 0}
-                required
-              >
-                <option value="">Choose source account</option>
-                {accounts.map(account => (
-                  <option key={account.accountNumber} value={account.accountNumber}>
-                    #{account.accountNumber} - {account.accountHolderName} ({account.accountStatus})
-                  </option>
-                ))}
-              </select>
-              {accountsLoading ? (
-                <small style={{ color: 'var(--text-light)', marginTop: '0.25rem' }}>Loading your accounts...</small>
-              ) : fromAccountDetails ? (
-                <small style={{ color: 'var(--text-light)', marginTop: '0.25rem' }}>
-                  Balance: ₹{Number(fromAccountDetails.balance || 0).toLocaleString()} | Daily limit remaining: ₹{dailyRemaining.toLocaleString()}
-                </small>
-              ) : null}
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="toAccount">To Account Number *</label>
-              <input
-                type="number"
-                id="toAccount"
-                name="toAccount"
-                placeholder="Recipient account number"
-                value={formData.toAccount}
-                onChange={handleChange}
-                disabled={isBusy || accounts.length === 0}
-                required
-              />
-              {toAccountDetails ? (
-                <small style={{ color: 'var(--text-light)', marginTop: '0.25rem' }}>
-                  Recipient: {toAccountDetails.accountHolderName} | Status: {toAccountDetails.accountStatus}
-                </small>
-              ) : (
-                <small style={{ color: 'var(--text-light)', marginTop: '0.25rem' }}>
-                  Enter the destination account number.
-                </small>
-              )}
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="amount">Transfer Amount (₹) *</label>
-              <input
-                type="number"
-                id="amount"
-                name="amount"
-                placeholder="0.00"
-                value={formData.amount}
-                onChange={handleChange}
-                step="0.01"
-                min="0.01"
-                disabled={isBusy || accounts.length === 0}
-                required
-              />
-              {fromAccountDetails ? (
-                <small style={{ color: 'var(--text-light)', marginTop: '0.25rem' }}>
-                  Available balance: ₹{Number(fromAccountDetails.balance || 0).toLocaleString()} | Remaining daily limit: ₹{dailyRemaining.toLocaleString()}
-                </small>
-              ) : null}
-            </div>
-
-            <div style={{ display: 'grid', gap: '0.75rem', padding: '1rem', borderRadius: '8px', background: 'var(--light)', border: '1px solid var(--border)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem' }}>
-                <span style={{ color: 'var(--text-light)' }}>Daily transfer limit</span>
-                <strong>₹{Number(fromAccountDetails?.dailyTransferLimit || 0).toLocaleString()}</strong>
+      <div className={`money-split-layout transfer-layout${response ? ' transfer-layout-success' : ''}`}>
+        <section className="money-card money-form-card">
+          {!response ? (
+            <form onSubmit={handleSubmit}>
+              <div className="money-field">
+                <label htmlFor="fromAccount">From Account</label>
+                <select
+                  id="fromAccount"
+                  name="fromAccount"
+                  value={formData.fromAccount}
+                  onChange={handleChange}
+                  disabled={isBusy || accounts.length === 0}
+                  required
+                >
+                  <option value="">Choose source account</option>
+                  {accounts.map(account => (
+                    <option key={account.accountNumber} value={account.accountNumber}>
+                      ACC-{account.accountNumber} — ₹{Number(account.balance || 0).toLocaleString('en-IN')}
+                    </option>
+                  ))}
+                </select>
+                {accountsLoading ? (
+                  <small>Loading your accounts...</small>
+                ) : fromAccountDetails ? (
+                  <small>Available balance: <span className="money-mono">₹{Number(fromAccountDetails.balance || 0).toLocaleString('en-IN')}</span></small>
+                ) : null}
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem' }}>
-                <span style={{ color: 'var(--text-light)' }}>Used today</span>
-                <strong>₹{Number(fromAccountDetails?.dailyTransferUsed || 0).toLocaleString()}</strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem' }}>
-                <span style={{ color: 'var(--text-light)' }}>Remaining today</span>
-                <strong style={{ color: 'var(--success)' }}>₹{dailyRemaining.toLocaleString()}</strong>
-              </div>
-              <div style={{ height: '8px', borderRadius: '999px', overflow: 'hidden', background: 'var(--border)' }}>
-                <div
-                  style={{
-                    height: '100%',
-                    width: `${fromAccountDetails?.dailyTransferLimit ? Math.min((Number(fromAccountDetails.dailyTransferUsed || 0) / Number(fromAccountDetails.dailyTransferLimit)) * 100, 100) : 0}%`,
-                    background: 'linear-gradient(90deg, var(--primary), var(--secondary))'
-                  }}
+
+              <div className="money-field">
+                <label htmlFor="toAccount">To Account Number</label>
+                <input
+                  className="money-mono"
+                  type="number"
+                  id="toAccount"
+                  name="toAccount"
+                  placeholder="Recipient account number"
+                  value={formData.toAccount}
+                  onChange={handleChange}
+                  disabled={isBusy || accounts.length === 0}
+                  required
                 />
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: '1rem', marginTop: '2rem' }}>
-              <button type="submit" className="btn btn-primary" disabled={isBusy || accounts.length === 0} style={{ flex: 1 }}>
-                {loading ? 'Processing Transfer...' : 'Transfer Money'}
-              </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => navigate('/')}
-                disabled={isBusy}
-                style={{ flex: 1, background: 'var(--border)', color: 'var(--text-dark)' }}
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        ) : (
-          <div className="fade-in">
-            <div className="alert alert-success">
-              <span>✅</span>
-              <span>Transfer completed successfully.</span>
-            </div>
-
-            <div style={{ display: 'grid', gap: '1rem' }}>
-              <div style={{ padding: '1rem', background: 'var(--light)', borderRadius: '8px', borderLeft: '4px solid var(--primary)' }}>
-                <p style={{ margin: '0 0 0.5rem 0', color: 'var(--text-light)', fontSize: '0.9rem' }}>From Account</p>
-                <p style={{ margin: 0, fontSize: '1.1rem', fontWeight: 600 }}>{response.fromAccountNumber || formData.fromAccount}</p>
-                <p style={{ margin: '0.5rem 0 0 0', color: 'var(--text-light)', fontSize: '0.85rem' }}>
-                  Holder: {response.fromAccountHolderName || fromAccountDetails?.accountHolderName || 'N/A'}
-                </p>
+                {toAccountDetails ? (
+                  <small>Recipient: {toAccountDetails.accountHolderName} | Status: {toAccountDetails.accountStatus}</small>
+                ) : (
+                  <small>Enter the destination account number.</small>
+                )}
               </div>
 
-              <div style={{ padding: '1rem', background: 'var(--light)', borderRadius: '8px', borderLeft: '4px solid var(--secondary)' }}>
-                <p style={{ margin: '0 0 0.5rem 0', color: 'var(--text-light)', fontSize: '0.9rem' }}>To Account</p>
-                <p style={{ margin: 0, fontSize: '1.1rem', fontWeight: 600 }}>{response.toAccountNumber || formData.toAccount}</p>
-              </div>
-
-              <div style={{ padding: '1rem', background: 'var(--light)', borderRadius: '8px', borderLeft: '4px solid var(--success)' }}>
-                <p style={{ margin: '0 0 0.5rem 0', color: 'var(--text-light)', fontSize: '0.9rem' }}>Amount Transferred</p>
-                <p style={{ margin: 0, fontSize: '1.5rem', fontWeight: 600, color: 'var(--success)' }}>
-                  ₹{Number(formData.amount || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
-                </p>
-              </div>
-
-              {response.balance !== undefined && (
-                <div style={{ padding: '1rem', background: 'var(--light)', borderRadius: '8px', borderLeft: '4px solid var(--info, var(--secondary))' }}>
-                  <p style={{ margin: '0 0 0.5rem 0', color: 'var(--text-light)', fontSize: '0.9rem' }}>Remaining Balance</p>
-                  <p style={{ margin: 0, fontSize: '1.3rem', fontWeight: 600 }}>
-                    ₹{Number(response.balance).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
-                  </p>
+              <div className="money-field">
+                <label htmlFor="amount">Transfer Amount (₹)</label>
+                <div className="money-input-wrap">
+                  <span className="money-input-prefix" aria-hidden="true">₹</span>
+                  <input
+                    className="money-currency-input"
+                    type="number"
+                    id="amount"
+                    name="amount"
+                    placeholder="0.00"
+                    value={formData.amount}
+                    onChange={handleChange}
+                    step="0.01"
+                    min="0.01"
+                    disabled={isBusy || accounts.length === 0}
+                    required
+                  />
                 </div>
-              )}
+                {fromAccountDetails && (
+                  <small>Available balance: ₹{Number(fromAccountDetails.balance || 0).toLocaleString('en-IN')} | Remaining daily limit: ₹{dailyRemaining.toLocaleString('en-IN')}</small>
+                )}
+              </div>
 
-              {response.transactionRef && (
-                <div style={{ padding: '1rem', background: 'var(--light)', borderRadius: '8px', borderLeft: '4px solid var(--secondary)' }}>
-                  <p style={{ margin: '0 0 0.5rem 0', color: 'var(--text-light)', fontSize: '0.9rem' }}>Transaction Reference</p>
-                  <p style={{ margin: 0, fontSize: '0.95rem', fontWeight: 600, wordBreak: 'break-all' }}>{response.transactionRef}</p>
+              <div className="money-actions">
+                <button type="submit" className="money-primary-button" disabled={isBusy || accounts.length === 0}>
+                  {loading ? 'Processing Transfer...' : 'Authorize Transfer'}
+                </button>
+                <button type="button" className="money-secondary-button" onClick={() => navigate('/')} disabled={isBusy}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="money-success-content">
+              <div className="money-alert money-alert-success" role="status">Transfer completed successfully.</div>
+              <dl className="money-result-list">
+                <div>
+                  <dt>From Account</dt>
+                  <dd className="money-mono">ACC-{response.fromAccountNumber || formData.fromAccount}</dd>
+                  <dd>Holder: {response.fromAccountHolderName || fromAccountDetails?.accountHolderName || 'N/A'}</dd>
                 </div>
-              )}
+                <div><dt>To Account</dt><dd className="money-mono">ACC-{response.toAccountNumber || formData.toAccount}</dd></div>
+                <div><dt>Amount Transferred</dt><dd className="money-mono money-positive">₹{Number(formData.amount || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</dd></div>
+                {response.balance !== undefined && <div><dt>Remaining Balance</dt><dd className="money-mono">₹{Number(response.balance).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</dd></div>}
+                {response.transactionRef && <div><dt>Transaction Reference</dt><dd className="money-mono">{response.transactionRef}</dd></div>}
+              </dl>
+              <div className="money-actions">
+                <button type="button" onClick={resetForm} className="money-primary-button">Make Another Transfer</button>
+                <button type="button" onClick={() => navigate('/history')} className="money-secondary-button">View History</button>
+              </div>
             </div>
+          )}
+        </section>
 
-            <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
-              <button type="button" onClick={resetForm} className="btn btn-secondary" style={{ flex: 1 }}>
-                Make Another Transfer
-              </button>
-              <button type="button" onClick={() => navigate('/history')} className="btn" style={{ flex: 1, background: 'var(--border)', color: 'var(--text-dark)' }}>
-                View History
-              </button>
+        {!response && (
+          <aside className="money-card money-limit-card">
+            <h2>Daily Transfer Limit</h2>
+            <div
+              className="money-limit-track"
+              role="img"
+              aria-label={`Daily transfer limit ${dailyUsagePercent.toFixed(0)}% used`}
+            >
+              <span
+                style={{
+                  width: `${dailyUsagePercent}%`,
+                  backgroundColor: dailyUsagePercent >= 75 ? 'var(--gold)' : 'var(--text-primary)'
+                }}
+              />
             </div>
-          </div>
+            <dl className="money-limit-list">
+              <div><dt>Daily Limit:</dt><dd>₹{dailyLimit.toLocaleString('en-IN')}</dd></div>
+              <div><dt>Used Today:</dt><dd>₹{dailyUsed.toLocaleString('en-IN')}</dd></div>
+              <div><dt>Remaining Today:</dt><dd className="money-limit-remaining">₹{dailyRemaining.toLocaleString('en-IN')}</dd></div>
+            </dl>
+          </aside>
         )}
       </div>
     </div>

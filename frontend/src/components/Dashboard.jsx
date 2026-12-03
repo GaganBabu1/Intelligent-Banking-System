@@ -1,21 +1,25 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useNotification } from '../context/NotificationContext';
 import { accountAPI } from '../services/api';
 import Loader from './Loader';
 
-const Dashboard = () => {
+const Dashboard = ({ view = 'dashboard' }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { showError, showSuccess } = useNotification();
   const [accounts, setAccounts] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [copiedAccount, setCopiedAccount] = useState('');
   const [stats, setStats] = useState({
     totalBalance: 0,
     activeAccountCount: 0,
     recentTransactions: 0
   });
+  const isAccountsPage = view === 'accounts';
 
   useEffect(() => {
     
@@ -73,8 +77,119 @@ const Dashboard = () => {
     console.log('View account details:', account);
   };
 
+  const handleCopyAccount = async (accountNumber) => {
+    if (!navigator.clipboard?.writeText) {
+      showError('Clipboard access is unavailable in this browser.');
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(String(accountNumber));
+      setCopiedAccount(String(accountNumber));
+      showSuccess('Account number copied.');
+    } catch (copyError) {
+      console.error('Could not copy account number:', copyError);
+      showError('Could not copy account number.');
+    }
+  };
+
+  const renderAccountActions = () => (
+    <div className="account-action-row">
+      {[
+        ['Deposit', '/deposit'],
+        ['Withdraw', '/withdraw'],
+        ['Transfer', '/transfer'],
+        ['History', '/history'],
+      ].map(([label, path]) => (
+        <button key={path} className="account-action-button" type="button" onClick={() => navigate(path)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
+  const renderAccountCard = (account, detailed = false) => {
+    const dailyTransferLimit = Number(account.dailyTransferLimit || 0);
+    const dailyTransferUsed = Number(account.dailyTransferUsed || 0);
+    const limitUsage = dailyTransferLimit > 0
+      ? Math.min((dailyTransferUsed / dailyTransferLimit) * 100, 100)
+      : 0;
+    const limitFill = limitUsage >= 75 ? 'var(--gold)' : 'var(--positive)';
+
+    if (detailed) {
+      return (
+        <article className="account-detail-card" key={account.accountNumber}>
+          <div className="account-detail-heading">
+            <h3>{account.accountHolderName}</h3>
+            <span className="account-status-pill">{account.accountStatus}</span>
+          </div>
+          <div className="account-number-row">
+            <span className="account-number">ACC-{account.accountNumber}</span>
+            <button
+              className="copy-account-button"
+              type="button"
+              onClick={() => handleCopyAccount(account.accountNumber)}
+              aria-label={`Copy account number ${account.accountNumber}`}
+              title={copiedAccount === String(account.accountNumber) ? 'Copied' : 'Copy account number'}
+            >
+              {copiedAccount === String(account.accountNumber) ? 'Copied' : (
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <rect x="7" y="6" width="10" height="12" rx="1.5" />
+                  <path d="M13 6V4a1.5 1.5 0 0 0-1.5-1.5h-7A1.5 1.5 0 0 0 3 4v9a1.5 1.5 0 0 0 1.5 1.5H7" />
+                </svg>
+              )}
+            </button>
+          </div>
+          <p className="account-detail-balance">₹{account.balance.toLocaleString()}</p>
+          <div className="account-limit">
+            <p className="account-limit-label">Daily Transfer Limit</p>
+            <div className="account-limit-track">
+              <span style={{ width: `${limitUsage}%`, background: limitFill }} />
+            </div>
+            <p className="account-limit-caption">
+              <strong>₹{dailyTransferUsed.toLocaleString()}</strong>
+              <span> / ₹{dailyTransferLimit.toLocaleString()} used today</span>
+            </p>
+          </div>
+          {renderAccountActions()}
+        </article>
+      );
+    }
+
+    return (
+      <article
+        className="account-summary-card"
+        key={account.accountNumber}
+        onClick={() => handleAccountClick(account)}
+      >
+        <div className="account-summary-top">
+          <div>
+            <h3>{account.accountHolderName}</h3>
+            <p className="account-number">ACC-{account.accountNumber}</p>
+          </div>
+          <span className="account-status-pill">{account.accountStatus} <span aria-hidden="true">●</span></span>
+        </div>
+        <p className="account-summary-balance">₹{account.balance.toLocaleString()}</p>
+        <div className="account-summary-limit">
+          <div className="account-summary-limit-label">
+            <span>Daily Transfer Limit</span>
+            <strong>₹{dailyTransferLimit.toLocaleString()}</strong>
+          </div>
+          <div className="account-limit-track">
+            <span style={{ width: `${limitUsage}%`, background: limitFill }} />
+          </div>
+          <p>₹{dailyTransferUsed.toLocaleString()} used today</p>
+        </div>
+      </article>
+    );
+  };
+
+  const memberSince = user?.createdAt
+    ? new Date(user.createdAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
+    : '2024';
+
   return (
-    <div className="fade-in">
+    <div className="fade-in banking-page">
       {error && (
         <div className="alert alert-danger">
           <span>⚠️</span>
@@ -82,202 +197,138 @@ const Dashboard = () => {
         </div>
       )}
 
-      {/* Welcome Section */}
-      <div className="card" style={{ background: 'linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%)', color: 'white', marginBottom: '2rem' }}>
-        <div className="card-header" style={{ borderBottomColor: 'rgba(255,255,255,0.2)' }}>
-          <h2 style={{ color: 'white', margin: '0 0 0.5rem 0' }}>Welcome, {user?.firstName}! 👋</h2>
-          <p style={{ color: 'rgba(255,255,255,0.9)', margin: 0 }}>Manage your accounts and transactions</p>
-        </div>
+      {isAccountsPage ? (
+        <>
+          <header className="banking-page-header">
+            <div>
+              <h1>Your Accounts</h1>
+              <p>Overview of all active bank accounts and daily transfer allowances</p>
+            </div>
+            <button className="button button-primary" type="button" onClick={() => navigate('/create-account')}>
+              + Open New Account
+            </button>
+          </header>
 
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.5rem' }}>
-          <div>
-            <p style={{ opacity: 0.85, margin: '0 0 0.5rem 0', fontSize: '0.9rem' }}>Total Balance</p>
-            <p style={{ fontSize: '2rem', fontWeight: '700', margin: 0 }}>₹{stats.totalBalance.toLocaleString()}</p>
-          </div>
-          <div>
-            <p style={{ opacity: 0.85, margin: '0 0 0.5rem 0', fontSize: '0.9rem' }}>Active Accounts</p>
-            <p style={{ fontSize: '2rem', fontWeight: '700', margin: 0 }}>{stats.activeAccountCount}</p>
-          </div>
-          <div>
-            <p style={{ opacity: 0.85, margin: '0 0 0.5rem 0', fontSize: '0.9rem' }}>Member Since</p>
-            <p style={{ fontSize: '2rem', fontWeight: '700', margin: 0 }}>2024</p>
-          </div>
-        </div>
-      </div>
+          {loading ? (
+            <Loader message="Loading your accounts..." />
+          ) : accounts.length > 0 ? (
+            <div className="account-details-grid">
+              {accounts.map((account) => renderAccountCard(account, true))}
+            </div>
+          ) : (
+            <div className="accounts-empty-state">
+              <h2>No bank accounts yet</h2>
+              <p>Open your first account to start depositing, withdrawing, and transferring funds.</p>
+              <button className="button button-primary" type="button" onClick={() => navigate('/create-account')}>
+                + Create Account
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <header className="banking-page-header">
+            <div>
+              <h1>Welcome back, {user?.firstName}</h1>
+              <p>Manage your accounts and monitor daily transfer limits</p>
+            </div>
+            <button className="button button-primary" type="button" onClick={() => navigate('/create-account')}>
+              + Create Account
+            </button>
+          </header>
 
-      {/* Quick Actions */}
-      <div className="card" style={{ marginBottom: '2rem' }}>
-        <div className="card-header">
-          <h3 style={{ margin: 0, fontSize: '1.2rem' }}>Quick Actions</h3>
-        </div>
-        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-          <button className="btn btn-primary" onClick={() => navigate('/create-account')}>
-            ➕ Create Account
-          </button>
-          <button className="btn btn-secondary" onClick={() => navigate('/deposit')}>
-            💰 Deposit
-          </button>
-          <button className="btn btn-secondary" onClick={() => navigate('/withdraw')}>
-            🏧 Withdraw
-          </button>
-          <button className="btn btn-secondary" onClick={() => navigate('/transfer')}>
-            ↔️ Transfer
-          </button>
-          <button className="btn btn-secondary" onClick={() => navigate('/history')}>
-            📜 History
-          </button>
-        </div>
-      </div>
-
-      {/* Accounts Section */}
-      <div className="card">
-        <div className="card-header">
-          <h2>Your Accounts</h2>
-          <p>{accounts.length} {accounts.length === 1 ? 'account' : 'accounts'}</p>
-        </div>
-
-        {loading ? (
-          <Loader message="Loading your accounts..." />
-        ) : accounts.length > 0 ? (
-          <div className="grid">
-            {accounts.map((account) => (
-              <div
-                key={account.accountNumber}
-                onClick={() => handleAccountClick(account)}
-                style={{
-                  padding: '1.5rem',
-                  border: '1px solid var(--border)',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  transition: 'var(--transition)',
-                  background: 'white'
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.boxShadow = 'var(--shadow-lg)'}
-                onMouseLeave={(e) => e.currentTarget.style.boxShadow = 'var(--shadow)'}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '1rem' }}>
-                  <div>
-                    <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-light)' }}>Account Number</p>
-                    <p style={{ margin: '0.5rem 0 0 0', fontSize: '1.2rem', fontWeight: '700', color: 'var(--primary)' }}>
-                      #{account.accountNumber}
-                    </p>
-                  </div>
-                  <span style={{
-                    padding: '0.25rem 0.75rem',
-                    borderRadius: '4px',
-                    fontSize: '0.75rem',
-                    fontWeight: '600',
-                    background: account.accountStatus === 'ACTIVE' ? '#dcfce7' : account.accountStatus === 'FROZEN' ? '#fef3c7' : '#fee2e2',
-                    color: account.accountStatus === 'ACTIVE' ? '#15803d' : account.accountStatus === 'FROZEN' ? '#92400e' : '#991b1b'
-                  }}>
-                    {account.accountStatus}
-                  </span>
-                </div>
-
-                <div style={{ marginBottom: '1rem' }}>
-                  <p style={{ margin: '0 0 0.25rem 0', fontSize: '0.9rem', color: 'var(--text-light)' }}>Account Holder</p>
-                  <p style={{ margin: 0, fontWeight: '600', color: 'var(--text-dark)' }}>
-                    {account.accountHolderName}
-                  </p>
-                </div>
-
-                <div style={{ marginBottom: '1rem' }}>
-                  <p style={{ margin: '0 0 0.25rem 0', fontSize: '0.9rem', color: 'var(--text-light)' }}>Current Balance</p>
-                  <p style={{ margin: 0, fontSize: '1.5rem', fontWeight: '700', color: 'var(--success)' }}>
-                    ₹{account.balance.toLocaleString()}
-                  </p>
-                </div>
-
-                <div style={{ paddingTop: '1rem', borderTop: '1px solid var(--border)' }}>
-                  <p style={{ margin: '0 0 0.25rem 0', fontSize: '0.85rem', color: 'var(--text-light)' }}>
-                    Daily Transfer Limit
-                  </p>
-                  <p style={{ margin: 0, fontSize: '0.9rem', fontWeight: '600', color: 'var(--text-dark)' }}>
-                    ₹{account.dailyTransferLimit.toLocaleString()} / ₹{account.dailyTransferUsed.toLocaleString()} used
-                  </p>
-                  <div style={{
-                    marginTop: '0.5rem',
-                    height: '6px',
-                    background: 'var(--border)',
-                    borderRadius: '3px',
-                    overflow: 'hidden'
-                  }}>
-                    <div style={{
-                      height: '100%',
-                      background: 'var(--success)',
-                      width: `${Math.min((account.dailyTransferUsed / account.dailyTransferLimit) * 100, 100)}%`,
-                      transition: 'var(--transition)'
-                    }}></div>
-                  </div>
-                </div>
+          <section className="kpi-grid" aria-label="Account overview">
+            <article className="kpi-card">
+              <p>Total Balance</p>
+              <strong className="kpi-value">₹{stats.totalBalance.toLocaleString()}</strong>
+            </article>
+            <article className="kpi-card">
+              <p>Active Accounts</p>
+              <div className="kpi-count-row">
+                <strong className="kpi-value">{stats.activeAccountCount}</strong>
+                <span className="account-status-pill"><span aria-hidden="true">●</span> ACTIVE</span>
               </div>
-            ))}
-          </div>
-        ) : (
-          <div style={{ textAlign: 'center', padding: '2rem' }}>
-            <p style={{ color: 'var(--text-light)', marginBottom: '1rem' }}>No accounts yet. Create one to get started!</p>
-            <button className="btn btn-primary" onClick={() => navigate('/create-account')}>
-              ➕ Create Your First Account
-            </button>
-          </div>
-        )}
-      </div>
+            </article>
+            <article className="kpi-card">
+              <p>Member Since</p>
+              <strong className="kpi-value">{memberSince}</strong>
+            </article>
+          </section>
 
-      {/* Recent Transactions */}
-      {transactions.length > 0 && (
-        <div className="card" style={{ marginTop: '2rem' }}>
-          <div className="card-header">
-            <h2>Recent Transactions</h2>
-            <p>Your latest account activities</p>
-          </div>
+          <section className="quick-actions-section" aria-labelledby="quick-actions-heading">
+            <h2 id="quick-actions-heading" className="banking-section-label">Quick Actions</h2>
+            <div className="quick-actions-grid">
+              {[
+                ['Deposit', '/deposit'],
+                ['Withdraw', '/withdraw'],
+                ['Transfer', '/transfer'],
+                ['History', '/history'],
+              ].map(([label, path]) => (
+                <button key={path} className="quick-action-button" type="button" onClick={() => navigate(path)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </section>
 
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead>
-                <tr style={{ borderBottom: '2px solid var(--border)' }}>
-                  <th style={{ textAlign: 'left', padding: '1rem', fontWeight: '600' }}>Type</th>
-                  <th style={{ textAlign: 'left', padding: '1rem', fontWeight: '600' }}>Amount</th>
-                  <th style={{ textAlign: 'left', padding: '1rem', fontWeight: '600' }}>Status</th>
-                  <th style={{ textAlign: 'left', padding: '1rem', fontWeight: '600' }}>Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                {transactions.map((transaction, idx) => (
-                  <tr key={idx} style={{ borderBottom: '1px solid var(--border)' }}>
-                    <td style={{ padding: '1rem' }}>
-                      {transaction.type === 'DEPOSIT' && '💰 Deposit'}
-                      {transaction.type === 'WITHDRAW' && '🏧 Withdraw'}
-                      {transaction.type === 'TRANSFER_OUT' && '➡️ Transfer Out'}
-                      {transaction.type === 'TRANSFER_IN' && '⬅️ Transfer In'}
-                    </td>
-                    <td style={{ padding: '1rem', fontWeight: '600' }}>₹{transaction.amount.toLocaleString()}</td>
-                    <td style={{ padding: '1rem' }}>
-                      <span style={{
-                        padding: '0.25rem 0.75rem',
-                        borderRadius: '4px',
-                        fontSize: '0.85rem',
-                        fontWeight: '600',
-                        background: transaction.status === 'SUCCESS' ? '#dcfce7' : '#fee2e2',
-                        color: transaction.status === 'SUCCESS' ? '#15803d' : '#991b1b'
-                      }}>
-                        {transaction.status}
-                      </span>
-                    </td>
-                    <td style={{ padding: '1rem', fontSize: '0.9rem' }}>
-                      {new Date(transaction.createdAt).toLocaleDateString()}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <section className="accounts-section" aria-labelledby="your-accounts-heading">
+            <div className="section-heading-row">
+              <h2 id="your-accounts-heading">Your Accounts</h2>
+              <span>{accounts.length} {accounts.length === 1 ? 'account' : 'accounts'}</span>
+            </div>
+            {loading ? (
+              <Loader message="Loading your accounts..." />
+            ) : accounts.length > 0 ? (
+              <div className="account-summary-grid">
+                {accounts.map((account) => renderAccountCard(account))}
+              </div>
+            ) : (
+              <div className="accounts-empty-state">
+                <h2>No bank accounts yet</h2>
+                <p>Open your first account to start depositing, withdrawing, and transferring funds.</p>
+                <button className="button button-primary" type="button" onClick={() => navigate('/create-account')}>
+                  + Create Account
+                </button>
+              </div>
+            )}
+          </section>
 
-          <div style={{ marginTop: '1rem', textAlign: 'center' }}>
-            <button className="btn btn-secondary" onClick={() => navigate('/history')}>
-              📜 View All Transactions
-            </button>
-          </div>
-        </div>
+          {transactions.length > 0 && (
+            <section className="recent-transactions-section">
+              <div className="section-heading-row">
+                <div>
+                  <h2>Recent Transactions</h2>
+                  <p>Your latest account activities</p>
+                </div>
+                <button className="quick-action-button" type="button" onClick={() => navigate('/history')}>
+                  View All Transactions
+                </button>
+              </div>
+              <div className="transaction-table-wrap">
+                <table className="transaction-table">
+                  <thead>
+                    <tr><th>Type</th><th>Amount</th><th>Status</th><th>Date</th></tr>
+                  </thead>
+                  <tbody>
+                    {transactions.map((transaction, idx) => (
+                      <tr key={idx}>
+                        <td>
+                          {transaction.type === 'DEPOSIT' && 'Deposit'}
+                          {transaction.type === 'WITHDRAW' && 'Withdraw'}
+                          {transaction.type === 'TRANSFER_OUT' && 'Transfer Out'}
+                          {transaction.type === 'TRANSFER_IN' && 'Transfer In'}
+                        </td>
+                        <td>₹{transaction.amount.toLocaleString()}</td>
+                        <td><span className={`transaction-status${transaction.status === 'SUCCESS' ? ' is-success' : ''}`}>{transaction.status}</span></td>
+                        <td>{new Date(transaction.createdAt).toLocaleDateString()}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+        </>
       )}
     </div>
   );

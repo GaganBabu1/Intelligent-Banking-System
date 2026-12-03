@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { accountAPI } from '../services/api';
 import { validateAccountName, validateAmount } from '../utils/validation';
+import '../styles/MoneyMovement.css';
 
 const CreateAccount = () => {
   const navigate = useNavigate();
@@ -102,138 +103,96 @@ const CreateAccount = () => {
   };
 
   return (
-    <div className="fade-in">
-      <div className="card" style={{ maxWidth: '640px', margin: '0 auto' }}>
-        <div className="card-header">
-          <h2>Create New Account</h2>
-          <p>Open a new bank account in minutes</p>
-        </div>
+    <div className="money-page">
+      <header className="money-page-header">
+        <h1>Open New Account</h1>
+        <p>Create a new BankHub ledger account with instant activation</p>
+      </header>
 
-        {error && (
-          <div className="alert alert-danger">
-            <span>⚠️</span>
-            <span>{error}</span>
-          </div>
-        )}
+      {error && <div className="money-alert money-alert-error" role="alert">{error}</div>}
 
-        {!createdAccount ? (
-          <form onSubmit={handleSubmit}>
-            <div className="form-group">
-              <label htmlFor="accountHolderName">Account Holder Name *</label>
-              <input
-                type="text"
-                id="accountHolderName"
-                name="accountHolderName"
-                placeholder="Enter account holder name"
-                value={formData.accountHolderName}
-                onChange={handleChange}
-                disabled={loading}
-                required
-                aria-invalid={!!errors.accountHolderName}
-              />
-              {errors.accountHolderName && <span className="form-hint" style={{ color: 'var(--danger)' }}>⚠️ {errors.accountHolderName}</span>}
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="balance">Initial Balance (₹) *</label>
-              <input
-                type="number"
-                id="balance"
-                name="balance"
-                placeholder="0.00"
-                value={formData.balance}
-                onChange={handleChange}
-                step="0.01"
-                min="0"
-                disabled={loading}
-                required
-                aria-invalid={!!errors.balance}
-              />
-              {errors.balance && <span className="form-hint" style={{ color: 'var(--danger)' }}>⚠️ {errors.balance}</span>}
-              {!errors.balance && (
-                <small style={{ color: 'var(--text-light)', marginTop: '0.25rem', display: 'block' }}>
-                  Minimum balance is ₹1.00 and the maximum initial deposit is ₹1,00,00,000.
-                </small>
-              )}
-            </div>
-
-            <div style={{
-              marginTop: '1.5rem',
-              padding: '1rem',
-              borderRadius: '8px',
-              background: 'var(--light)',
-              border: '1px solid var(--border)'
-            }}>
-              <h4 style={{ margin: '0 0 0.75rem 0' }}>Account Details</h4>
-              <ul style={{ margin: 0, paddingLeft: '1.25rem', color: 'var(--text-light)' }}>
-                <li>Daily transfer limit: ₹1,00,000</li>
-                <li>Transaction history tracking enabled</li>
-                <li>Account status starts as ACTIVE</li>
-              </ul>
-            </div>
-
-            <div style={{ display: 'flex', gap: '1rem', marginTop: '2rem' }}>
-              <button type="submit" className="btn btn-primary" disabled={loading} style={{ flex: 1 }}>
-                {loading ? 'Creating Account...' : 'Create Account'}
-              </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => navigate('/')}
-                disabled={loading}
-                style={{
-                  flex: 1,
-                  background: 'var(--border)',
-                  color: 'var(--text-dark)',
-                }}
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        ) : (
-          <div className="fade-in">
-            <div className="alert alert-success">
-              <span>✅</span>
-              <span>Account created successfully.</span>
-            </div>
-
-            <div style={{ display: 'grid', gap: '1rem' }}>
-              <div style={{ padding: '1rem', background: 'var(--light)', borderRadius: '8px', borderLeft: '4px solid var(--success)' }}>
-                <p style={{ margin: '0 0 0.5rem 0', color: 'var(--text-light)', fontSize: '0.9rem' }}>Account Number</p>
-                <p style={{ margin: 0, fontSize: '1.3rem', fontWeight: 600 }}>{createdAccount.accountNumber}</p>
+      <div className="money-split-layout create-account-layout">
+        <section className="money-card money-form-card">
+          {!createdAccount ? (
+            <form onSubmit={handleSubmit}>
+              <div className="money-field">
+                <label htmlFor="accountHolderName">Account Holder Name</label>
+                <input
+                  type="text"
+                  id="accountHolderName"
+                  name="accountHolderName"
+                  placeholder="Enter account holder name"
+                  value={formData.accountHolderName}
+                  onChange={handleChange}
+                  disabled={loading}
+                  required
+                  aria-invalid={!!errors.accountHolderName}
+                />
+                {errors.accountHolderName && <span className="money-field-error">{errors.accountHolderName}</span>}
               </div>
 
-              <div style={{ padding: '1rem', background: 'var(--light)', borderRadius: '8px', borderLeft: '4px solid var(--primary)' }}>
-                <p style={{ margin: '0 0 0.5rem 0', color: 'var(--text-light)', fontSize: '0.9rem' }}>Account Holder</p>
-                <p style={{ margin: 0, fontSize: '1.3rem', fontWeight: 600 }}>{createdAccount.accountHolderName}</p>
-              </div>
-
-              <div style={{ padding: '1rem', background: 'var(--light)', borderRadius: '8px', borderLeft: '4px solid var(--secondary)' }}>
-                <p style={{ margin: '0 0 0.5rem 0', color: 'var(--text-light)', fontSize: '0.9rem' }}>Initial Balance</p>
-                <p style={{ margin: 0, fontSize: '1.3rem', fontWeight: 600 }}>
-                  ₹{Number(createdAccount.balance || 0).toLocaleString()}
-                </p>
-              </div>
-
-              {createdAccount.accountStatus && (
-                <div style={{ padding: '1rem', background: 'var(--light)', borderRadius: '8px', borderLeft: '4px solid var(--warning)' }}>
-                  <p style={{ margin: '0 0 0.5rem 0', color: 'var(--text-light)', fontSize: '0.9rem' }}>Status</p>
-                  <p style={{ margin: 0, fontSize: '1.3rem', fontWeight: 600 }}>{createdAccount.accountStatus}</p>
+              <div className="money-field">
+                <label htmlFor="balance">Initial Deposit (₹)</label>
+                <div className="money-input-wrap">
+                  <span className="money-input-prefix" aria-hidden="true">₹</span>
+                  <input
+                    className="money-currency-input"
+                    type="number"
+                    id="balance"
+                    name="balance"
+                    placeholder="0.00"
+                    value={formData.balance}
+                    onChange={handleChange}
+                    step="0.01"
+                    min="0"
+                    disabled={loading}
+                    required
+                    aria-invalid={!!errors.balance}
+                  />
                 </div>
-              )}
-            </div>
+                {errors.balance && <span className="money-field-error">{errors.balance}</span>}
+                {!errors.balance && (
+                  <small>Minimum deposit is ₹1.00; maximum initial deposit is ₹1,00,00,000.</small>
+                )}
+              </div>
 
-            <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
-              <button type="button" className="btn btn-primary" onClick={resetForm} style={{ flex: 1 }}>
-                Create Another Account
-              </button>
-              <button type="button" className="btn" onClick={() => navigate('/')} style={{ flex: 1, background: 'var(--border)', color: 'var(--text-dark)' }}>
-                Go to Dashboard
-              </button>
+              <div className="money-actions">
+                <button type="submit" className="money-primary-button" disabled={loading}>
+                  {loading ? 'Creating Account...' : 'Create Account'}
+                </button>
+                <button type="button" className="money-secondary-button" onClick={() => navigate('/')} disabled={loading}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="money-success-content">
+              <div className="money-alert money-alert-success" role="status">Account created successfully.</div>
+              <dl className="money-result-list">
+                <div><dt>Account Number</dt><dd className="money-mono">ACC-{createdAccount.accountNumber}</dd></div>
+                <div><dt>Account Holder</dt><dd>{createdAccount.accountHolderName}</dd></div>
+                <div><dt>Initial Balance</dt><dd className="money-mono">₹{Number(createdAccount.balance || 0).toLocaleString('en-IN')}</dd></div>
+                {createdAccount.accountStatus && <div><dt>Status</dt><dd>{createdAccount.accountStatus}</dd></div>}
+              </dl>
+              <div className="money-actions">
+                <button type="button" className="money-primary-button" onClick={resetForm}>Create Another Account</button>
+                <button type="button" className="money-secondary-button" onClick={() => navigate('/')}>Go to Dashboard</button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </section>
+
+        <aside className="money-card money-details-card">
+          <h2>Account Details</h2>
+          <dl className="money-detail-list">
+            <div><dt>Daily Transfer Limit</dt><dd className="money-mono">₹1,00,000</dd></div>
+            <div>
+              <dt>Account Status</dt>
+              <dd className="money-status"><span className="money-status-dot" />Instant Activation</dd>
+            </div>
+            <div><dt>Maintenance Fee</dt><dd>Zero Maintenance Fee</dd></div>
+          </dl>
+        </aside>
       </div>
     </div>
   );

@@ -1,22 +1,27 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useState } from 'react';
+import Brand from './Brand';
 
 const Layout = ({ children }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isAuthenticated, logout } = useAuth();
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-  const isActive = (path) => location.pathname === path;
+  const isActive = (path) => location.pathname === path
+    || (path === '/accounts' && location.pathname === '/create-account');
 
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
 
+  const closeMobileSidebar = () => setIsMobileSidebarOpen(false);
+
   // Don't show layout on auth pages
-  if (!isAuthenticated || ['/login', '/register'].includes(location.pathname)) {
+  if (!isAuthenticated || ['/login', '/register', '/welcome'].includes(location.pathname)) {
     return children;
   }
 
@@ -24,10 +29,19 @@ const Layout = ({ children }) => {
 
   return (
     <div className="app-container">
-      <aside className="sidebar">
+      {isMobileSidebarOpen && (
+        <button
+          className="app-backdrop"
+          type="button"
+          aria-label="Close navigation menu"
+          onClick={closeMobileSidebar}
+        />
+      )}
+      <aside className={`sidebar${isMobileSidebarOpen ? ' sidebar-open' : ''}`}>
         <div className="sidebar-brand">
-          <h1>🏦 BankHub</h1>
-          <p>Secure Banking</p>
+          <Link className="sidebar-brand-link" to="/" onClick={closeMobileSidebar}>
+            <Brand />
+          </Link>
         </div>
         
         <nav>
@@ -36,8 +50,8 @@ const Layout = ({ children }) => {
               <Link 
                 to="/" 
                 className={isActive('/') ? 'active' : ''}
+                onClick={closeMobileSidebar}
               >
-                <span>📊</span>
                 Dashboard
               </Link>
             </li>
@@ -45,26 +59,17 @@ const Layout = ({ children }) => {
               <Link 
                 to="/accounts" 
                 className={isActive('/accounts') ? 'active' : ''}
+                onClick={closeMobileSidebar}
               >
-                <span>💳</span>
                 Accounts
-              </Link>
-            </li>
-            <li>
-              <Link 
-                to="/create-account" 
-                className={isActive('/create-account') ? 'active' : ''}
-              >
-                <span>➕</span>
-                New Account
               </Link>
             </li>
             <li>
               <Link 
                 to="/deposit" 
                 className={isActive('/deposit') ? 'active' : ''}
+                onClick={closeMobileSidebar}
               >
-                <span>💰</span>
                 Deposit
               </Link>
             </li>
@@ -72,8 +77,8 @@ const Layout = ({ children }) => {
               <Link 
                 to="/withdraw" 
                 className={isActive('/withdraw') ? 'active' : ''}
+                onClick={closeMobileSidebar}
               >
-                <span>🏧</span>
                 Withdraw
               </Link>
             </li>
@@ -81,8 +86,8 @@ const Layout = ({ children }) => {
               <Link 
                 to="/transfer" 
                 className={isActive('/transfer') ? 'active' : ''}
+                onClick={closeMobileSidebar}
               >
-                <span>↔️</span>
                 Transfer
               </Link>
             </li>
@@ -90,8 +95,8 @@ const Layout = ({ children }) => {
               <Link 
                 to="/history" 
                 className={isActive('/history') ? 'active' : ''}
+                onClick={closeMobileSidebar}
               >
-                <span>📜</span>
                 History
               </Link>
             </li>
@@ -99,8 +104,8 @@ const Layout = ({ children }) => {
               <Link 
                 to="/profile" 
                 className={isActive('/profile') ? 'active' : ''}
+                onClick={closeMobileSidebar}
               >
-                <span>👤</span>
                 Profile
               </Link>
             </li>
@@ -112,8 +117,8 @@ const Layout = ({ children }) => {
                   <Link 
                     to="/admin" 
                     className={isActive('/admin') ? 'active' : ''}
+                    onClick={closeMobileSidebar}
                   >
-                    <span>⚙️</span>
                     Dashboard
                   </Link>
                 </li>
@@ -121,8 +126,8 @@ const Layout = ({ children }) => {
                   <Link 
                     to="/admin/users" 
                     className={isActive('/admin/users') ? 'active' : ''}
+                    onClick={closeMobileSidebar}
                   >
-                    <span>👥</span>
                     Users
                   </Link>
                 </li>
@@ -130,8 +135,8 @@ const Layout = ({ children }) => {
                   <Link 
                     to="/admin/accounts" 
                     className={isActive('/admin/accounts') ? 'active' : ''}
+                    onClick={closeMobileSidebar}
                   >
-                    <span>💼</span>
                     Accounts
                   </Link>
                 </li>
@@ -141,20 +146,25 @@ const Layout = ({ children }) => {
         </nav>
 
         <div className="sidebar-footer">
-          <div className="user-info-mini">
-            <div className="user-avatar">{user?.firstName?.[0]}</div>
-            <div>
-              <p>{user?.firstName} {user?.lastName}</p>
-              <span>{user?.role}</span>
-            </div>
-          </div>
+          <p className="sidebar-user-name">{user?.firstName} {user?.lastName}</p>
+          <button className="sidebar-logout" type="button" onClick={handleLogout}>Logout</button>
         </div>
       </aside>
 
       <main className="main-content">
         <header className="header">
           <div className="header-left">
-            <h2 className="header-title">Banking System</h2>
+            <button
+              className="mobile-menu-toggle"
+              type="button"
+              aria-label={isMobileSidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={isMobileSidebarOpen}
+              onClick={() => setIsMobileSidebarOpen((open) => !open)}
+            >
+              <span />
+              <span />
+              <span />
+            </button>
           </div>
           
           <div className="header-right">
@@ -173,10 +183,10 @@ const Layout = ({ children }) => {
               
               {showUserMenu && (
                 <div className="user-dropdown">
-                  <Link to="/profile" onClick={() => setShowUserMenu(false)}>👤 Profile</Link>
-                  <Link to="/profile?edit=true" onClick={() => setShowUserMenu(false)}>✏️ Edit Profile</Link>
+                  <Link to="/profile" onClick={() => setShowUserMenu(false)}>Profile</Link>
+                  <Link to="/profile?edit=true" onClick={() => setShowUserMenu(false)}>Edit Profile</Link>
                   <hr />
-                  <button onClick={handleLogout}>🚪 Logout</button>
+                  <button onClick={handleLogout}>Logout</button>
                 </div>
               )}
             </div>
