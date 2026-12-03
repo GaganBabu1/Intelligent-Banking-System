@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
@@ -11,6 +11,9 @@ const Dashboard = ({ view = 'dashboard' }) => {
   const { showError, showSuccess } = useNotification();
   const [accounts, setAccounts] = useState([]);
   const [transactions, setTransactions] = useState([]);
+  const [insights, setInsights] = useState(null);
+  const [insightsLoading, setInsightsLoading] = useState(false);
+  const [insightsError, setInsightsError] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [copiedAccount, setCopiedAccount] = useState('');
@@ -21,6 +24,22 @@ const Dashboard = ({ view = 'dashboard' }) => {
   });
   const isAccountsPage = view === 'accounts';
 
+  const refreshInsights = useCallback(async () => {
+    if (!user?.id) return;
+    setInsightsLoading(true);
+    setInsightsError('');
+    try {
+      const response = await accountAPI.getInsights();
+      setInsights(response.data);
+    } catch (insightLoadError) {
+      setInsightsError(
+        insightLoadError.response?.data?.message || 'Ledger insights are temporarily unavailable.'
+      );
+    } finally {
+      setInsightsLoading(false);
+    }
+  }, [user?.id]);
+
   useEffect(() => {
     
     const fetchDashboardData = async () => {
@@ -29,6 +48,7 @@ const Dashboard = ({ view = 'dashboard' }) => {
         if (user?.id) {
           const accountsResponse = await accountAPI.getUserAccounts(user.id);
           setAccounts(accountsResponse.data);
+          await refreshInsights();
 
           
           let total = 0;
@@ -70,7 +90,7 @@ const Dashboard = ({ view = 'dashboard' }) => {
     };
 
     fetchDashboardData();
-  }, [user?.id]); 
+  }, [user?.id, refreshInsights]);
 
   const handleAccountClick = (account) => {
     
@@ -253,6 +273,37 @@ const Dashboard = ({ view = 'dashboard' }) => {
               <p>Member Since</p>
               <strong className="kpi-value">{memberSince}</strong>
             </article>
+          </section>
+
+          <section className="ledger-insights-card" aria-labelledby="ledger-insights-title">
+            <div className="ledger-insights-heading">
+              <div>
+                <span className="ledger-insights-badge">
+                  {insights?.aiGenerated ? 'AI SUMMARY' : 'LEDGER SUMMARY'}
+                </span>
+                <h2 id="ledger-insights-title">Ledger Insights</h2>
+              </div>
+              <button
+                type="button"
+                className="ledger-insights-refresh"
+                onClick={refreshInsights}
+                disabled={insightsLoading}
+              >
+                {insightsLoading ? 'Refreshing...' : 'Refresh'}
+              </button>
+            </div>
+            <p className="ledger-insights-copy">
+              {insightsLoading && !insights
+                ? 'Reviewing your recent account activity...'
+                : insightsError || insights?.insight || 'Insights will appear when available.'}
+            </p>
+            {insights && (
+              <div className="ledger-insights-metrics">
+                <span>Inflow <strong className="money-mono">₹{Number(insights.totalInflow).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</strong></span>
+                <span>Outflow <strong className="money-mono">₹{Number(insights.totalOutflow).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</strong></span>
+                <span>Daily limit <strong>{Number(insights.dailyLimitUsagePercent).toLocaleString('en-IN', { maximumFractionDigits: 1 })}% used</strong></span>
+              </div>
+            )}
           </section>
 
           <section className="quick-actions-section" aria-labelledby="quick-actions-heading">

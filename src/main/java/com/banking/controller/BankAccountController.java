@@ -7,6 +7,9 @@ import com.banking.services.AccountService;
 import com.banking.services.TransactionService;
 import com.banking.dto.TransferRequest;
 import com.banking.dto.TransactionDTO;
+import com.banking.dto.LedgerInsightsResponse;
+import com.banking.services.IdempotencyService;
+import com.banking.services.LedgerInsightService;
 import com.banking.services.TransactionHistoryService;
 import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -20,6 +23,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -36,15 +40,21 @@ public class BankAccountController {
     private final AccountService accountService;
     private final TransactionService transactionService;
     private final TransactionHistoryService transactionHistoryService;
+    private final IdempotencyService idempotencyService;
+    private final LedgerInsightService ledgerInsightService;
 
     public BankAccountController(
         AccountService accountService,
         TransactionService transactionService,
-        TransactionHistoryService transactionHistoryService
+        TransactionHistoryService transactionHistoryService,
+        IdempotencyService idempotencyService,
+        LedgerInsightService ledgerInsightService
 ) {
     this.accountService = accountService;
     this.transactionService = transactionService;
     this.transactionHistoryService = transactionHistoryService;
+    this.idempotencyService = idempotencyService;
+    this.ledgerInsightService = ledgerInsightService;
 }
 
     @PostMapping
@@ -83,41 +93,66 @@ public class BankAccountController {
 
     @PostMapping("/deposit")
 @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-public ResponseEntity<BankAccountResponse> deposit(
-        @Valid @RequestBody TransactionRequest request
+public ResponseEntity<?> deposit(
+        @Valid @RequestBody TransactionRequest request,
+        @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey,
+        Authentication authentication
 ) {
-    BankAccountResponse response = transactionService.deposit(
-            request.getAccountNumber(),
-            request.getAmount()
+    return idempotencyService.execute(
+            idempotencyKey,
+            currentUserId(authentication),
+            "DEPOSIT",
+            () -> transactionService.deposit(request.getAccountNumber(), request.getAmount())
     );
-
-    return ResponseEntity.ok(response);
 }
 
     @PostMapping("/withdraw")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public ResponseEntity<BankAccountResponse> withdraw(
-            @Valid @RequestBody TransactionRequest request
+    public ResponseEntity<?> withdraw(
+            @Valid @RequestBody TransactionRequest request,
+            @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey,
+            Authentication authentication
     ) {
-        BankAccountResponse response = transactionService.withdraw(
-                request.getAccountNumber(),
-                request.getAmount()
+        return idempotencyService.execute(
+                idempotencyKey,
+                currentUserId(authentication),
+                "WITHDRAW",
+                () -> transactionService.withdraw(request.getAccountNumber(), request.getAmount())
         );
-
-        return ResponseEntity.ok(response);
     }
     @PostMapping("/transfer")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public ResponseEntity<BankAccountResponse> transfer(
-            @Valid @RequestBody TransferRequest request
+    public ResponseEntity<?> transfer(
+            @Valid @RequestBody TransferRequest request,
+            @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey,
+            Authentication authentication
     ) {
-        BankAccountResponse response = transactionService.transfer(
-                request.getFromAccount(),
-                request.getToAccount(),
-                request.getAmount()
+        return idempotencyService.execute(
+                idempotencyKey,
+                currentUserId(authentication),
+                "TRANSFER",
+                () -> transactionService.transfer(
+                        request.getFromAccount(),
+                        request.getToAccount(),
+                        request.getAmount(),
+                        request.getConfirmPassword()
+                )
         );
+    }
 
-        return ResponseEntity.ok(response);
+    @GetMapping("/insights")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public ResponseEntity<LedgerInsightsResponse> getLedgerInsights(Authentication authentication) {
+        return ResponseEntity.ok(ledgerInsightService.getInsights(currentUserId(authentication)));
+    }
+
+    private Long currentUserId(Authentication authentication) {
+        if (authentication.getDetails() instanceof Number userId) {
+            return userId.longValue();
+        }
+        throw new org.springframework.security.access.AccessDeniedException(
+                "Authenticated user id is unavailable"
+        );
     }
 
         @GetMapping("/{id}/transactions")

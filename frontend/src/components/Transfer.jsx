@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { accountAPI } from '../services/api';
@@ -14,9 +14,19 @@ const Transfer = () => {
     amount: ''
   });
   const [response, setResponse] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [accountsLoading, setAccountsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [showStepUpModal, setShowStepUpModal] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const idempotencyKeyRef = useRef(null);
+
+  const getIdempotencyKey = () => {
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current = crypto.randomUUID();
+    }
+    return idempotencyKeyRef.current;
+  };
 
   useEffect(() => {
     const loadAccounts = async () => {
@@ -63,6 +73,7 @@ const Transfer = () => {
 
   const handleChange = (event) => {
     const { name, value } = event.target;
+    idempotencyKeyRef.current = null;
     setFormData(prev => ({
       ...prev,
       [name]: value
@@ -118,17 +129,28 @@ const Transfer = () => {
       return;
     }
 
+    const submittedAmount = Number(formData.amount);
+    if (submittedAmount >= 25000 || submittedAmount >= dailyRemaining * 0.8) {
+      setConfirmPassword('');
+      setShowStepUpModal(true);
+      return;
+    }
+    await submitTransfer();
+  };
+
+  const submitTransfer = async (password = '') => {
     try {
-      setLoading(true);
+      setIsSubmitting(true);
 
       const submittedAmount = Number(formData.amount);
       const payload = {
         fromAccount: Number(formData.fromAccount),
         toAccount: Number(formData.toAccount),
-        amount: submittedAmount
+        amount: submittedAmount,
+        confirmPassword: password
       };
 
-      const result = await accountAPI.transfer(payload);
+      const result = await accountAPI.transfer(payload, getIdempotencyKey());
       setResponse({
         ...result.data,
         transactionAmount: submittedAmount,
@@ -148,17 +170,40 @@ const Transfer = () => {
         ...prev,
         amount: ''
       }));
+      idempotencyKeyRef.current = null;
+      setConfirmPassword('');
+      setShowStepUpModal(false);
     } catch (err) {
       const message = err.response?.data?.message || 'Transfer failed. Please try again.';
       setError(message);
     } finally {
-      setLoading(false);
+      setIsSubmitting(false);
     }
+  };
+
+  const handleStepUpSubmit = async (event) => {
+    event.preventDefault();
+    if (!confirmPassword.trim()) {
+      setError('Please enter your password to authorize this transfer.');
+      return;
+    }
+    setError('');
+    await submitTransfer(confirmPassword);
+  };
+
+  const closeStepUpModal = () => {
+    if (isSubmitting) return;
+    setShowStepUpModal(false);
+    setConfirmPassword('');
+    setError('');
   };
 
   const resetForm = () => {
     setError('');
     setResponse(null);
+    idempotencyKeyRef.current = null;
+    setShowStepUpModal(false);
+    setConfirmPassword('');
     setFormData({
       fromAccount: accounts.length === 1 ? String(accounts[0].accountNumber) : '',
       toAccount: '',
@@ -166,7 +211,7 @@ const Transfer = () => {
     });
   };
 
-  const isBusy = loading || accountsLoading;
+  const isBusy = isSubmitting || accountsLoading;
   const dailyUsagePercent = fromAccountDetails?.dailyTransferLimit
     ? Math.min(
       (Number(fromAccountDetails.dailyTransferUsed || 0) / Number(fromAccountDetails.dailyTransferLimit)) * 100,
@@ -183,7 +228,9 @@ const Transfer = () => {
         <p>Send funds securely between BankHub accounts</p>
       </header>
 
-      {error && <div className="money-alert money-alert-error" role="alert">{error}</div>}
+      {error && !showStepUpModal && (
+        <div className="money-alert money-alert-error" role="alert">{error}</div>
+      )}
 
       <div className={`money-split-layout transfer-layout${response ? ' transfer-layout-success' : ''}`}>
         <section className="money-card money-form-card">
@@ -258,7 +305,7 @@ const Transfer = () => {
 
               <div className="money-actions">
                 <button type="submit" className="money-primary-button" disabled={isBusy || accounts.length === 0}>
-                  {loading ? 'Processing Transfer...' : 'Authorize Transfer'}
+                  {isSubmitting ? 'Processing Transfer...' : 'Authorize Transfer'}
                 </button>
                 <button type="button" className="money-secondary-button" onClick={() => navigate('/')} disabled={isBusy}>
                   Cancel
@@ -310,6 +357,50 @@ const Transfer = () => {
           </aside>
         )}
       </div>
+      {showStepUpModal && (
+        <div className="step-up-backdrop">
+          <section
+            className="step-up-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="step-up-title"
+          >
+            <h2 id="step-up-title">Confirm high-value transfer</h2>
+            <p>Enter your BankHub password to authorize this transfer.</p>
+            {error && <div className="money-alert money-alert-error" role="alert">{error}</div>}
+            <form onSubmit={handleStepUpSubmit}>
+              <div className="money-field">
+                <label htmlFor="confirmPassword">Password</label>
+                <input
+                  id="confirmPassword"
+                  type="password"
+                  autoComplete="current-password"
+                  value={confirmPassword}
+                  onChange={event => {
+                    setConfirmPassword(event.target.value);
+                    setError('');
+                  }}
+                  disabled={isSubmitting}
+                  required
+                />
+              </div>
+              <div className="money-actions">
+                <button type="submit" className="money-primary-button" disabled={isSubmitting}>
+                  {isSubmitting ? 'Verifying...' : 'Confirm Transfer'}
+                </button>
+                <button
+                  type="button"
+                  className="money-secondary-button"
+                  onClick={closeStepUpModal}
+                  disabled={isSubmitting}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </div>
   );
 };

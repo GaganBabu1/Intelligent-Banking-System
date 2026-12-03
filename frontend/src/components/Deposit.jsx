@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { accountAPI } from '../services/api';
@@ -16,6 +16,14 @@ const Deposit = () => {
   const [loading, setLoading] = useState(false);
   const [accountsLoading, setAccountsLoading] = useState(true);
   const [error, setError] = useState('');
+  const idempotencyKeyRef = useRef(null);
+
+  const getIdempotencyKey = () => {
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current = crypto.randomUUID();
+    }
+    return idempotencyKeyRef.current;
+  };
 
   useEffect(() => {
     const loadAccounts = async () => {
@@ -52,6 +60,7 @@ const Deposit = () => {
 
   const handleChange = (event) => {
     const { name, value } = event.target;
+    idempotencyKeyRef.current = null;
     setFormData(prev => ({
       ...prev,
       [name]: value
@@ -96,7 +105,7 @@ const Deposit = () => {
         amount: submittedAmount
       };
 
-      const result = await accountAPI.deposit(payload);
+      const result = await accountAPI.deposit(payload, getIdempotencyKey());
       setResponse({
         ...result.data,
         transactionAmount: submittedAmount
@@ -110,6 +119,7 @@ const Deposit = () => {
         ...prev,
         amount: ''
       }));
+      idempotencyKeyRef.current = null;
     } catch (err) {
       const message = err.response?.data?.message || 'Deposit failed. Please try again.';
       setError(message);
@@ -121,6 +131,7 @@ const Deposit = () => {
   const resetForm = () => {
     setResponse(null);
     setError('');
+    idempotencyKeyRef.current = null;
     setFormData({
       accountNumber: accounts.length === 1 ? String(accounts[0].accountNumber) : '',
       amount: ''
@@ -129,6 +140,7 @@ const Deposit = () => {
 
   const isBusy = loading || accountsLoading;
   const addQuickAmount = (value) => {
+    idempotencyKeyRef.current = null;
     setFormData(prev => ({
       ...prev,
       amount: String(Number(prev.amount || 0) + value)

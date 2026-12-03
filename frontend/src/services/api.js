@@ -88,9 +88,16 @@ export const accountAPI = {
   getAccount: (id) => api.get(`/accounts/${id}`),
   getUserAccounts: (userId) => api.get(`/accounts/user/${userId}`),
   getAllAccounts: (page = 0, size = 20) => api.get(`/admin/accounts?page=${page}&size=${size}`),
-  deposit: (data) => api.post('/accounts/deposit', data),
-  withdraw: (data) => api.post('/accounts/withdraw', data),
-  transfer: (data) => api.post('/accounts/transfer', data),
+  deposit: (data, idempotencyKey) => api.post('/accounts/deposit', data, {
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {},
+  }),
+  withdraw: (data, idempotencyKey) => api.post('/accounts/withdraw', data, {
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {},
+  }),
+  transfer: (data, idempotencyKey) => api.post('/accounts/transfer', data, {
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {},
+  }),
+  getInsights: () => api.get('/accounts/insights'),
   freezeAccount: (accountNumber, reason) => 
     api.post(`/admin/accounts/${accountNumber}/freeze`, { reason }),
   unfreezeAccount: (accountNumber) => 

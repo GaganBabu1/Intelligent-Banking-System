@@ -15,6 +15,8 @@ public class TransferRequest {
     @Positive(message = "Amount must be greater than 0")
     private Double amount;
 
+    private String confirmPassword;
+
     public Long getFromAccount() {
         return fromAccount;
     }
@@ -37,5 +39,13 @@ public class TransferRequest {
 
     public void setAmount(Double amount) {
         this.amount = amount;
+    }
+
+    public String getConfirmPassword() {
+        return confirmPassword;
+    }
+
+    public void setConfirmPassword(String confirmPassword) {
+        this.confirmPassword = confirmPassword;
     }
 }

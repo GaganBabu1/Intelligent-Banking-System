@@ -1108,6 +1108,92 @@ nav {
   margin-bottom: 2rem;
 }
 
+.ledger-insights-card {
+  margin-bottom: 1.75rem;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 1.15rem 1.35rem;
+}
+
+.ledger-insights-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.ledger-insights-heading h2 {
+  margin-top: 0.4rem;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.ledger-insights-badge {
+  display: inline-flex;
+  border: 1px solid rgba(227, 179, 65, 0.45);
+  border-radius: 999px;
+  background: rgba(227, 179, 65, 0.1);
+  padding: 0.16rem 0.5rem;
+  color: var(--gold);
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.ledger-insights-refresh {
+  min-height: 34px;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  background: transparent;
+  padding: 0.35rem 0.7rem;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.ledger-insights-refresh:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.ledger-insights-refresh:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.ledger-insights-copy {
+  margin: 0.9rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+
+.ledger-insights-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.5rem;
+  margin-top: 1rem;
+  border-top: 1px solid var(--hairline);
+  padding-top: 0.8rem;
+}
+
+.ledger-insights-metrics span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.ledger-insights-metrics strong {
+  color: var(--text-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 .banking-section-label {
   margin: 0 0 0.75rem;
   color: var(--text-secondary);
@@ -1140,6 +1226,36 @@ nav {
 .account-action-button:hover {
   border-color: var(--hairline-hover);
   background: var(--surface-hover);
+}
+
+.step-up-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: rgba(13, 17, 23, 0.82);
+  padding: 1rem;
+}
+
+.step-up-modal {
+  width: min(100%, 440px);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 1.5rem;
+  color: var(--text-primary);
+}
+
+.step-up-modal h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.step-up-modal > p {
+  margin: 0.55rem 0 1.2rem;
+  color: var(--text-secondary);
+  font-size: 0.86rem;
 }
 
 .section-heading-row {
