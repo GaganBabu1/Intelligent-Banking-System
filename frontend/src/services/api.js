@@ -95,6 +95,8 @@ export const accountAPI = {
     api.post(`/admin/accounts/${accountNumber}/freeze`, { reason }),
   unfreezeAccount: (accountNumber) => 
     api.post(`/admin/accounts/${accountNumber}/unfreeze`),
+  updateAccountStatus: (accountNumber, status) =>
+    api.patch(`/admin/accounts/${accountNumber}/status`, { status }),
   closeAccount: (accountNumber) => 
     api.post(`/admin/accounts/${accountNumber}/close`),
 };
@@ -143,6 +145,9 @@ export const adminAPI = {
   getStatistics: () => api.get('/admin/statistics'),
   resetDailyLimits: () => api.post('/admin/reset-daily-limits'),
   getAnomalyQueue: () => api.get('/admin/insights/anomaly-queue'),
+  approveAnomaly: (transactionId) => api.post(`/admin/anomalies/${transactionId}/approve`),
+  freezeAnomaly: (transactionId) => api.post(`/admin/anomalies/${transactionId}/freeze`),
+  getAnomalyCaseBrief: (transactionId) => api.post(`/admin/anomalies/${transactionId}/case-brief`),
   getMockAnomalyQueue: () => Promise.resolve({ data: MOCK_ANOMALY_QUEUE }),
 };
 

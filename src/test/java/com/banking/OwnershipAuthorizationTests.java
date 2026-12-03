@@ -28,6 +28,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -98,6 +99,23 @@ class OwnershipAuthorizationTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void frozenAccountRejectsDepositWithForbiddenMessage() throws Exception {
+        ownerAccount.setAccountStatus(BankAccount.AccountStatus.FROZEN);
+        accountRepository.saveAndFlush(ownerAccount);
+        String request = """
+                {"accountNumber": %d, "amount": 10.0}
+                """.formatted(ownerAccount.getAccountNumber());
+
+        mockMvc.perform(post("/api/accounts/deposit")
+                        .with(asUser(owner))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message")
+                        .value("Account is frozen. Contact administrator."));
     }
 
     @Test

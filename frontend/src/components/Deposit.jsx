@@ -90,13 +90,22 @@ const Deposit = () => {
     try {
       setLoading(true);
 
+      const submittedAmount = Number(formData.amount);
       const payload = {
         accountNumber: Number(formData.accountNumber),
-        amount: Number(formData.amount)
+        amount: submittedAmount
       };
 
       const result = await accountAPI.deposit(payload);
-      setResponse(result.data);
+      setResponse({
+        ...result.data,
+        transactionAmount: submittedAmount
+      });
+      setAccounts(prev => prev.map(account => (
+        account.accountNumber === result.data.accountNumber
+          ? { ...account, balance: result.data.balance }
+          : account
+      )));
       setFormData(prev => ({
         ...prev,
         amount: ''
@@ -214,7 +223,7 @@ const Deposit = () => {
             <dl className="money-result-list">
               <div><dt>Account Number</dt><dd className="money-mono">ACC-{response.accountNumber}</dd></div>
               <div><dt>Account Holder</dt><dd>{response.accountHolderName}</dd></div>
-              <div><dt>Amount Deposited</dt><dd className="money-mono money-positive">+₹{Number(formData.amount || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</dd></div>
+              <div><dt>Amount Deposited</dt><dd className="money-mono money-positive">+₹{Number(response.transactionAmount).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</dd></div>
               {response.balance !== undefined && <div><dt>New Balance</dt><dd className="money-mono">₹{Number(response.balance).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</dd></div>}
               {response.transactionRef && <div><dt>Transaction Reference</dt><dd className="money-mono">{response.transactionRef}</dd></div>}
             </dl>

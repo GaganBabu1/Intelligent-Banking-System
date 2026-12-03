@@ -9,13 +9,14 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
     Optional<Transaction> findByTransactionRef(String transactionRef);
 
-    @Query("SELECT t FROM Transaction t WHERE t.fromAccount.accountNumber = :accountNumber OR t.toAccount.accountNumber = :accountNumber ORDER BY t.createdAt DESC")
+    @Query("SELECT t FROM Transaction t WHERE t.fromAccount.accountNumber = :accountNumber OR t.toAccount.accountNumber = :accountNumber")
     Page<Transaction> findTransactionsByAccount(@Param("accountNumber") Long accountNumber, Pageable pageable);
 
     @Query("SELECT t FROM Transaction t WHERE t.fromAccount.accountNumber = :accountNumber ORDER BY t.createdAt DESC")
@@ -26,4 +27,10 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
     @Query("SELECT t FROM Transaction t WHERE (t.fromAccount.accountNumber = :accountNumber OR t.toAccount.accountNumber = :accountNumber) AND t.createdAt BETWEEN :startDate AND :endDate ORDER BY t.createdAt DESC")
     Page<Transaction> findTransactionsByAccountAndDateRange(@Param("accountNumber") Long accountNumber, @Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate, Pageable pageable);
+
+    @Query("SELECT t FROM Transaction t WHERE t.fromAccount.accountNumber = :accountNumber OR t.toAccount.accountNumber = :accountNumber ORDER BY t.createdAt DESC")
+    List<Transaction> findRecentTransactionsByAccount(
+            @Param("accountNumber") Long accountNumber,
+            Pageable pageable
+    );
 }

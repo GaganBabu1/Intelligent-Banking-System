@@ -16,6 +16,10 @@ app.jwtRefreshTokenExpiration=${JWT_REFRESH_EXPIRATION:604800000}
 app.admin.email=
 app.admin.password=
 
+# Optional Groq case brief configuration; keep API keys in the environment.
+app.ai.api-key=${AI_API_KEY:}
+app.ai.model=${AI_MODEL:openai/gpt-oss-120b}
+
 # Server Configuration
 server.port=8080
 server.servlet.context-path=/

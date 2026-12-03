@@ -279,6 +279,73 @@
   border-color: #DCE3EA;
 }
 
+.admin-action-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-width: 9rem;
+}
+
+.admin-action-button {
+  min-height: 2rem;
+  padding: 0.35rem 0.55rem;
+  background: transparent;
+  border: 1px solid #30363D;
+  color: #F0F6FC;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-action-button:hover:not(:disabled) {
+  background: #0D1117;
+}
+
+.admin-action-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.admin-action-freeze {
+  border-color: #F85149;
+  color: #FFA198;
+}
+
+.admin-action-brief {
+  border-color: #E3B341;
+  color: #E3B341;
+}
+
+.admin-case-brief-row,
+.admin-case-brief-row:hover {
+  background: #0D1117 !important;
+}
+
+.admin-case-brief {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem;
+  background: #0D1117;
+  border: 1px solid #30363D;
+}
+
+.admin-case-brief h3 {
+  color: #F0F6FC;
+  font-size: 0.9rem;
+}
+
+.admin-case-brief p {
+  color: #F0F6FC;
+  line-height: 1.55;
+}
+
+.admin-brief-note {
+  color: #8B949E;
+  font-size: 0.8rem;
+}
+
 .admin-table-scroll {
   max-width: 100%;
   overflow-x: auto;

@@ -51,6 +51,16 @@ public class Transaction {
     @Column
     private Double balanceAfter;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "resolution_status", length = 32)
+    private ResolutionStatus resolutionStatus = ResolutionStatus.PENDING_REVIEW;
+
+    @Column(name = "reviewed_by")
+    private String reviewedBy;
+
+    @Column(name = "reviewed_at")
+    private LocalDateTime reviewedAt;
+
     public Transaction() {
         this.createdAt = LocalDateTime.now();
         this.transactionRef = UUID.randomUUID().toString();
@@ -145,11 +155,39 @@ public class Transaction {
         this.balanceAfter = balanceAfter;
     }
 
+    public ResolutionStatus getResolutionStatus() {
+        return resolutionStatus == null ? ResolutionStatus.PENDING_REVIEW : resolutionStatus;
+    }
+
+    public void setResolutionStatus(ResolutionStatus resolutionStatus) {
+        this.resolutionStatus = resolutionStatus;
+    }
+
+    public String getReviewedBy() {
+        return reviewedBy;
+    }
+
+    public void setReviewedBy(String reviewedBy) {
+        this.reviewedBy = reviewedBy;
+    }
+
+    public LocalDateTime getReviewedAt() {
+        return reviewedAt;
+    }
+
+    public void setReviewedAt(LocalDateTime reviewedAt) {
+        this.reviewedAt = reviewedAt;
+    }
+
     public enum TransactionType {
         DEPOSIT, WITHDRAW, TRANSFER_OUT, TRANSFER_IN
     }
 
     public enum TransactionStatus {
         SUCCESS, FAILED, PENDING
+    }
+
+    public enum ResolutionStatus {
+        PENDING_REVIEW, APPROVED, FROZEN
     }
 }

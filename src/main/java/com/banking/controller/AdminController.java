@@ -1,15 +1,20 @@
 package com.banking.controller;
 
 import com.banking.dto.BankAccountResponse;
+import com.banking.dto.AccountStatusUpdateRequest;
+import com.banking.dto.CaseBriefResponse;
 import com.banking.dto.UserDTO;
 import com.banking.dto.TransactionDTO;
 import com.banking.services.AdminService;
 import com.banking.dto.TransactionAnomalyResponse;
 import com.banking.services.AnomalyDetectionService;
+import com.banking.services.GroqCaseBriefService;
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,6 +25,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -32,13 +39,16 @@ public class AdminController {
 
     private final AdminService adminService;
     private final AnomalyDetectionService anomalyDetectionService;
+    private final GroqCaseBriefService groqCaseBriefService;
 
     public AdminController(
         AdminService adminService,
-        AnomalyDetectionService anomalyDetectionService
+        AnomalyDetectionService anomalyDetectionService,
+        GroqCaseBriefService groqCaseBriefService
 ) {
     this.adminService = adminService;
     this.anomalyDetectionService = anomalyDetectionService;
+    this.groqCaseBriefService = groqCaseBriefService;
 }
 
     @GetMapping("/users")
@@ -114,6 +124,16 @@ public class AdminController {
         );
     }
 
+    @PatchMapping("/accounts/{id}/status")
+    public ResponseEntity<BankAccountResponse> updateAccountStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody AccountStatusUpdateRequest request
+    ) {
+        return ResponseEntity.ok(
+                adminService.updateAccountStatus(id, request.status())
+        );
+    }
+
     @PostMapping("/accounts/{accountNumber}/close")
     public ResponseEntity<BankAccountResponse> closeAccount(
             @PathVariable Long accountNumber
@@ -134,5 +154,40 @@ public ResponseEntity<List<TransactionAnomalyResponse>> getAnomalyQueue() {
     return ResponseEntity.ok(
             anomalyDetectionService.getAttentionQueue()
     );
+}
+
+@PostMapping("/anomalies/{id}/approve")
+public ResponseEntity<TransactionAnomalyResponse> approveAnomaly(
+        @PathVariable Long id,
+        org.springframework.security.core.Authentication authentication
+) {
+    return ResponseEntity.ok(
+            anomalyDetectionService.approve(id, authentication.getName())
+    );
+}
+
+@PostMapping("/anomalies/{id}/freeze")
+public ResponseEntity<TransactionAnomalyResponse> freezeAnomaly(
+        @PathVariable Long id,
+        org.springframework.security.core.Authentication authentication
+) {
+    return ResponseEntity.ok(
+            anomalyDetectionService.freeze(id, authentication.getName())
+    );
+}
+
+@PostMapping("/anomalies/{id}/case-brief")
+public ResponseEntity<CaseBriefResponse> getCaseBrief(@PathVariable Long id) {
+    TransactionAnomalyResponse anomaly = anomalyDetectionService.getAnomaly(id);
+    if (!"HIGH".equals(anomaly.priority())) {
+        throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Case briefs are only available for HIGH priority anomalies"
+        );
+    }
+    return ResponseEntity.ok(groqCaseBriefService.generate(
+            anomaly,
+            anomalyDetectionService.getRecentTransactionsForAnomaly(id)
+    ));
 }
 }

@@ -1,6 +1,7 @@
 package com.banking.services;
 
 import com.banking.dto.BankAccountResponse;
+import com.banking.dto.AccountStatusUpdateRequest;
 import com.banking.dto.CreateAccountRequest;
 import com.banking.entity.BankAccount;
 import com.banking.entity.User;
@@ -11,6 +12,8 @@ import com.banking.exception.InvalidAmountException;
 import com.banking.security.OwnershipAuthorizationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -128,6 +131,33 @@ public BankAccountResponse unfreezeAccount(Long accountNumber) {
     account.setFreezeReason(null);
     account.setUpdatedAt(LocalDateTime.now());
 
+    return toResponse(accountRepository.save(account));
+}
+
+public BankAccountResponse updateAccountStatus(
+        Long accountNumber,
+        AccountStatusUpdateRequest.Status status
+) {
+    BankAccount account = accountRepository.findById(accountNumber)
+            .orElseThrow(() -> new AccountNotFoundException(accountNumber));
+    if (account.getAccountStatus() == BankAccount.AccountStatus.CLOSED) {
+        throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Closed accounts cannot be frozen or reactivated"
+        );
+    }
+
+    LocalDateTime now = LocalDateTime.now();
+    if (status == AccountStatusUpdateRequest.Status.FROZEN) {
+        account.setAccountStatus(BankAccount.AccountStatus.FROZEN);
+        account.setFreezeDate(now);
+        account.setFreezeReason("Account frozen by admin");
+    } else {
+        account.setAccountStatus(BankAccount.AccountStatus.ACTIVE);
+        account.setFreezeDate(null);
+        account.setFreezeReason(null);
+    }
+    account.setUpdatedAt(now);
     return toResponse(accountRepository.save(account));
 }
 

@@ -121,14 +121,29 @@ const Transfer = () => {
     try {
       setLoading(true);
 
+      const submittedAmount = Number(formData.amount);
       const payload = {
         fromAccount: Number(formData.fromAccount),
         toAccount: Number(formData.toAccount),
-        amount: Number(formData.amount)
+        amount: submittedAmount
       };
 
       const result = await accountAPI.transfer(payload);
-      setResponse(result.data);
+      setResponse({
+        ...result.data,
+        transactionAmount: submittedAmount,
+        fromAccountNumber: payload.fromAccount,
+        toAccountNumber: payload.toAccount
+      });
+      setAccounts(prev => prev.map(account => (
+        account.accountNumber === result.data.accountNumber
+          ? {
+            ...account,
+            balance: result.data.balance,
+            dailyTransferUsed: result.data.dailyTransferUsed
+          }
+          : account
+      )));
       setFormData(prev => ({
         ...prev,
         amount: ''
@@ -260,7 +275,7 @@ const Transfer = () => {
                   <dd>Holder: {response.fromAccountHolderName || fromAccountDetails?.accountHolderName || 'N/A'}</dd>
                 </div>
                 <div><dt>To Account</dt><dd className="money-mono">ACC-{response.toAccountNumber || formData.toAccount}</dd></div>
-                <div><dt>Amount Transferred</dt><dd className="money-mono money-positive">₹{Number(formData.amount || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</dd></div>
+                <div><dt>Amount Transferred</dt><dd className="money-mono money-positive">₹{Number(response.transactionAmount).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</dd></div>
                 {response.balance !== undefined && <div><dt>Remaining Balance</dt><dd className="money-mono">₹{Number(response.balance).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</dd></div>}
                 {response.transactionRef && <div><dt>Transaction Reference</dt><dd className="money-mono">{response.transactionRef}</dd></div>}
               </dl>

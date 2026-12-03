@@ -3,6 +3,7 @@ package com.banking.services;
 import com.banking.dto.BankAccountResponse;
 import com.banking.entity.BankAccount;
 import com.banking.entity.Transaction;
+import com.banking.exception.AccountFrozenException;
 import com.banking.exception.AccountNotFoundException;
 import com.banking.exception.InsufficientBalanceException;
 import com.banking.exception.InvalidAmountException;
@@ -105,6 +106,9 @@ public class TransactionService {
     }
 
     private void ensureAccountIsActive(BankAccount account) {
+        if (account.getAccountStatus() == BankAccount.AccountStatus.FROZEN) {
+            throw new AccountFrozenException();
+        }
         if (account.getAccountStatus() != BankAccount.AccountStatus.ACTIVE) {
             throw new IllegalStateException("Account is not active");
         }

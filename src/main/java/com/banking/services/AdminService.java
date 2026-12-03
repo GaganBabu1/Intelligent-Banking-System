@@ -1,6 +1,7 @@
 package com.banking.services;
 
 import com.banking.dto.BankAccountResponse;
+import com.banking.dto.AccountStatusUpdateRequest;
 import com.banking.dto.TransactionDTO;
 import com.banking.dto.UserDTO;
 import com.banking.entity.BankAccount;
@@ -123,6 +124,13 @@ public class AdminService {
 
     public BankAccountResponse unfreezeAccount(Long accountNumber) {
         return accountService.unfreezeAccount(accountNumber);
+    }
+
+    public BankAccountResponse updateAccountStatus(
+            Long accountNumber,
+            AccountStatusUpdateRequest.Status status
+    ) {
+        return accountService.updateAccountStatus(accountNumber, status);
     }
 
     public BankAccountResponse closeAccount(Long accountNumber) {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { accountAPI, adminAPI } from '../services/api';
 import Loader from './Loader';
@@ -36,11 +36,11 @@ const formatDate = (value) => value ? new Date(value).toLocaleString() : '—';
 
 const StatusPill = ({ value, positive = false }) => {
   const normalized = String(value || '').toUpperCase();
-  const tone = positive || ['ACTIVE', 'SUCCESS', 'COMPLETED'].includes(normalized)
+  const tone = positive || ['ACTIVE', 'SUCCESS', 'COMPLETED', 'APPROVED'].includes(normalized)
     ? 'positive'
-    : ['FROZEN', 'PENDING', 'MEDIUM'].includes(normalized)
+    : ['PENDING', 'PENDING_REVIEW', 'MEDIUM'].includes(normalized)
       ? 'warning'
-      : ['FAILED', 'CLOSED', 'HIGH', 'INACTIVE'].includes(normalized)
+      : ['FAILED', 'CLOSED', 'FROZEN', 'HIGH', 'INACTIVE'].includes(normalized)
         ? 'danger'
         : 'neutral';
 
@@ -58,6 +58,8 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [anomalyError, setAnomalyError] = useState('');
+  const [accountActionError, setAccountActionError] = useState('');
+  const [accountActionLoadingId, setAccountActionLoadingId] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -101,6 +103,29 @@ const AdminDashboard = () => {
   }, []);
 
   const details = viewDetails[activeView];
+
+  const updateAnomaly = (updatedAnomaly) => {
+    setAnomalyQueue((current) => current.map((item) => (
+      item.transactionId === updatedAnomaly.transactionId ? updatedAnomaly : item
+    )));
+  };
+
+  const toggleAccountStatus = async (account) => {
+    const status = account.accountStatus === 'FROZEN' ? 'ACTIVE' : 'FROZEN';
+    setAccountActionLoadingId(account.accountNumber);
+    setAccountActionError('');
+    try {
+      const response = await accountAPI.updateAccountStatus(account.accountNumber, status);
+      setAccounts((current) => current.map((item) => (
+        item.accountNumber === response.data.accountNumber ? response.data : item
+      )));
+    } catch (requestError) {
+      setAccountActionError('Account status could not be updated. Please try again.');
+      console.error('Admin account status update failed:', requestError);
+    } finally {
+      setAccountActionLoadingId(null);
+    }
+  };
 
   if (loading) {
     return <Loader message="Loading administrator data..." />;
@@ -156,7 +181,7 @@ const AdminDashboard = () => {
               <Link className="admin-text-link" to="/admin/audit">View logs</Link>
             </div>
             {anomalyError ? <div className="admin-inline-error">{anomalyError}</div> : (
-              <AnomalyTable items={anomalyQueue.slice(0, 4)} />
+              <AnomalyTable items={anomalyQueue.slice(0, 4)} onUpdated={updateAnomaly} />
             )}
           </section>
         </>
@@ -207,6 +232,7 @@ const AdminDashboard = () => {
               <thead>
                 <tr>
                   <th>Account</th><th>Holder</th><th>Balance</th><th>Status</th><th>Created</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -217,12 +243,29 @@ const AdminDashboard = () => {
                     <td className="admin-amount">{formatINR(account.balance)}</td>
                     <td><StatusPill value={account.accountStatus} /></td>
                     <td>{formatDate(account.createdAt)}</td>
+                    <td>
+                      {account.accountStatus === 'CLOSED' ? (
+                        <span className="admin-brief-note">Closed</span>
+                      ) : (
+                        <button
+                          className={`admin-action-button ${account.accountStatus === 'FROZEN' ? 'admin-action-approve' : 'admin-action-freeze'}`}
+                          type="button"
+                          disabled={accountActionLoadingId === account.accountNumber}
+                          onClick={() => toggleAccountStatus(account)}
+                        >
+                          {accountActionLoadingId === account.accountNumber
+                            ? 'Updating…'
+                            : account.accountStatus === 'FROZEN' ? 'Unfreeze' : 'Freeze'}
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
             {accounts.length === 0 && <p className="admin-empty">No accounts found.</p>}
           </div>
+          {accountActionError && <div className="admin-inline-error" role="alert">{accountActionError}</div>}
         </section>
       )}
 
@@ -269,7 +312,7 @@ const AdminDashboard = () => {
             </div>
           </div>
           {anomalyError ? <div className="admin-inline-error">{anomalyError}</div> : (
-            <AnomalyTable items={anomalyQueue} />
+            <AnomalyTable items={anomalyQueue} onUpdated={updateAnomaly} />
           )}
         </section>
       )}
@@ -277,26 +320,184 @@ const AdminDashboard = () => {
   );
 };
 
-const AnomalyTable = ({ items }) => (
-  <div className="admin-table-scroll">
-    <table className="admin-table">
-      <thead>
-        <tr><th>Priority</th><th>Account</th><th>Risk score</th><th>Reason</th><th>Contributing factors</th></tr>
-      </thead>
-      <tbody>
-        {items.map((item) => (
-          <tr key={`${item.accountReference}-${item.riskScore}`}>
-            <td><StatusPill value={item.priority} /></td>
-            <td>{item.accountReference}</td>
-            <td className="admin-tabular">{item.riskScore}/100</td>
-            <td>{item.reason}</td>
-            <td>{item.factors?.join(' · ') || '—'}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-    {items.length === 0 && <p className="admin-empty">No risk items require review.</p>}
-  </div>
-);
+const AnomalyTable = ({ items, onUpdated }) => {
+  const [busyActionIds, setBusyActionIds] = useState(() => new Set());
+  const [loadingBriefIds, setLoadingBriefIds] = useState(() => new Set());
+  const [expandedBriefIds, setExpandedBriefIds] = useState(() => new Set());
+  const [briefs, setBriefs] = useState({});
+  const [briefErrors, setBriefErrors] = useState({});
+  const [actionError, setActionError] = useState('');
+
+  const updateIdSet = (setState, id, include) => {
+    setState((current) => {
+      const next = new Set(current);
+      if (include) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+
+  const resolveAnomaly = async (item, action) => {
+    const id = item.transactionId;
+    if (busyActionIds.has(id)) return;
+    updateIdSet(setBusyActionIds, id, true);
+    setActionError('');
+    try {
+      const request = action === 'approve'
+        ? adminAPI.approveAnomaly(id)
+        : adminAPI.freezeAnomaly(id);
+      const response = await request;
+      onUpdated(response.data);
+    } catch (requestError) {
+      setActionError('Anomaly action could not be completed. Please try again.');
+      console.error('Admin anomaly action failed:', requestError);
+    } finally {
+      updateIdSet(setBusyActionIds, id, false);
+    }
+  };
+
+  const loadCaseBrief = async (item) => {
+    const id = item.transactionId;
+    if (loadingBriefIds.has(id) || briefs[id]) return;
+    updateIdSet(setExpandedBriefIds, id, true);
+    updateIdSet(setLoadingBriefIds, id, true);
+    setBriefErrors((current) => ({ ...current, [id]: '' }));
+    try {
+      const response = await adminAPI.getAnomalyCaseBrief(id);
+      setBriefs((current) => ({ ...current, [id]: response.data }));
+    } catch (requestError) {
+      setBriefErrors((current) => ({
+        ...current,
+        [id]: 'Case brief could not be generated. Please try again.',
+      }));
+      console.error('Admin case brief request failed:', requestError);
+    } finally {
+      updateIdSet(setLoadingBriefIds, id, false);
+    }
+  };
+
+  const toggleCaseBrief = (item) => {
+    const id = item.transactionId;
+    if (expandedBriefIds.has(id)) {
+      updateIdSet(setExpandedBriefIds, id, false);
+      return;
+    }
+
+    updateIdSet(setExpandedBriefIds, id, true);
+    if (!briefs[id]) loadCaseBrief(item);
+  };
+
+  return (
+    <>
+      {actionError && <div className="admin-inline-error" role="alert">{actionError}</div>}
+      <div className="admin-table-scroll">
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th>Priority</th><th>Account</th><th>Risk score</th><th>Reason</th>
+              <th>Contributing factors</th><th>Status</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((item) => {
+              const isActionBusy = busyActionIds.has(item.transactionId);
+              const isBriefLoading = loadingBriefIds.has(item.transactionId);
+              const isExpanded = expandedBriefIds.has(item.transactionId);
+              return (
+                <Fragment key={item.transactionId}>
+                  <tr>
+                    <td><StatusPill value={item.priority} /></td>
+                    <td>{item.accountReference}</td>
+                    <td className="admin-tabular">{item.riskScore}/100</td>
+                    <td>{item.reason}</td>
+                    <td>{item.factors?.join(' · ') || '—'}</td>
+                    <td><StatusPill value={item.resolutionStatus} /></td>
+                    <td>
+                      <div className="admin-action-group">
+                        {item.resolutionStatus === 'PENDING_REVIEW' && (
+                          <>
+                            <button
+                              className="admin-action-button admin-action-approve"
+                              type="button"
+                              disabled={isActionBusy}
+                              onClick={() => resolveAnomaly(item, 'approve')}
+                            >
+                              Approve
+                            </button>
+                            <button
+                              className="admin-action-button admin-action-freeze"
+                              type="button"
+                              disabled={isActionBusy}
+                              onClick={() => resolveAnomaly(item, 'freeze')}
+                            >
+                              Freeze Account
+                            </button>
+                          </>
+                        )}
+                        {item.priority === 'HIGH' && (
+                          <button
+                            className="admin-action-button admin-action-brief"
+                            type="button"
+                            aria-expanded={isExpanded}
+                            aria-controls={`case-brief-${item.transactionId}`}
+                            aria-busy={isBriefLoading}
+                            onClick={() => toggleCaseBrief(item)}
+                          >
+                            Case Brief
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                  {isExpanded && (
+                    <tr className="admin-case-brief-row">
+                      <td colSpan={7}>
+                        <section
+                          className="admin-case-brief"
+                          id={`case-brief-${item.transactionId}`}
+                          aria-live="polite"
+                        >
+                          <h3>AI Case Brief</h3>
+                          {briefErrors[item.transactionId] && (
+                            <>
+                              <p className="admin-inline-error" role="alert">
+                                {briefErrors[item.transactionId]}
+                              </p>
+                              <button
+                                className="admin-action-button admin-action-brief"
+                                type="button"
+                                onClick={() => loadCaseBrief(item)}
+                              >
+                                Retry
+                              </button>
+                            </>
+                          )}
+                          {briefs[item.transactionId] && (
+                            <>
+                              <p>{briefs[item.transactionId].summary}</p>
+                              <p>
+                                Recommended action:{' '}
+                                <strong>{briefs[item.transactionId].recommendedAction}</strong>
+                                {briefs[item.transactionId].fallback && (
+                                  <span className="admin-brief-note"> · Deterministic fallback</span>
+                                )}
+                              </p>
+                            </>
+                          )}
+                          {isBriefLoading && <p className="admin-brief-note">Preparing case brief…</p>}
+                        </section>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+        {items.length === 0 && <p className="admin-empty">No risk items require review.</p>}
+      </div>
+    </>
+  );
+};
 
 export default AdminDashboard;

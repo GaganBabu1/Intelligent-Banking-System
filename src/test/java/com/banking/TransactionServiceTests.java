@@ -5,6 +5,7 @@ import com.banking.entity.BankAccount;
 import com.banking.entity.Transaction;
 import com.banking.entity.User;
 import com.banking.exception.AccountNotFoundException;
+import com.banking.exception.AccountFrozenException;
 import com.banking.exception.InsufficientBalanceException;
 import com.banking.exception.InvalidAmountException;
 import com.banking.repository.BankAccountRepository;
@@ -133,18 +134,21 @@ class TransactionServiceTests {
 
     @Test
     void rejectsDepositToFrozenOrClosedAccount() {
-        for (BankAccount.AccountStatus status : new BankAccount.AccountStatus[]{
-                BankAccount.AccountStatus.FROZEN,
-                BankAccount.AccountStatus.CLOSED
-        }) {
-            BankAccount account = activeAccount(100.0);
-            account.setAccountStatus(status);
-            when(accountRepository.findById(ACCOUNT_NUMBER)).thenReturn(Optional.of(account));
+        BankAccount frozenAccount = activeAccount(100.0);
+        frozenAccount.setAccountStatus(BankAccount.AccountStatus.FROZEN);
+        when(accountRepository.findById(ACCOUNT_NUMBER)).thenReturn(Optional.of(frozenAccount));
 
-            assertThatThrownBy(() -> service.deposit(ACCOUNT_NUMBER, 25.0))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Account is not active");
-        }
+        assertThatThrownBy(() -> service.deposit(ACCOUNT_NUMBER, 25.0))
+                .isInstanceOf(AccountFrozenException.class)
+                .hasMessage("Account is frozen. Contact administrator.");
+
+        BankAccount closedAccount = activeAccount(100.0);
+        closedAccount.setAccountStatus(BankAccount.AccountStatus.CLOSED);
+        when(accountRepository.findById(ACCOUNT_NUMBER)).thenReturn(Optional.of(closedAccount));
+
+        assertThatThrownBy(() -> service.deposit(ACCOUNT_NUMBER, 25.0))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Account is not active");
 
         verify(accountRepository, never()).save(any(BankAccount.class));
         verifyNoInteractions(transactionRepository);
@@ -244,18 +248,21 @@ class TransactionServiceTests {
 
     @Test
     void rejectsWithdrawalFromFrozenOrClosedAccount() {
-        for (BankAccount.AccountStatus status : new BankAccount.AccountStatus[]{
-                BankAccount.AccountStatus.FROZEN,
-                BankAccount.AccountStatus.CLOSED
-        }) {
-            BankAccount account = activeAccount(100.0);
-            account.setAccountStatus(status);
-            when(accountRepository.findById(ACCOUNT_NUMBER)).thenReturn(Optional.of(account));
+        BankAccount frozenAccount = activeAccount(100.0);
+        frozenAccount.setAccountStatus(BankAccount.AccountStatus.FROZEN);
+        when(accountRepository.findById(ACCOUNT_NUMBER)).thenReturn(Optional.of(frozenAccount));
 
-            assertThatThrownBy(() -> service.withdraw(ACCOUNT_NUMBER, 25.0))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Account is not active");
-        }
+        assertThatThrownBy(() -> service.withdraw(ACCOUNT_NUMBER, 25.0))
+                .isInstanceOf(AccountFrozenException.class)
+                .hasMessage("Account is frozen. Contact administrator.");
+
+        BankAccount closedAccount = activeAccount(100.0);
+        closedAccount.setAccountStatus(BankAccount.AccountStatus.CLOSED);
+        when(accountRepository.findById(ACCOUNT_NUMBER)).thenReturn(Optional.of(closedAccount));
+
+        assertThatThrownBy(() -> service.withdraw(ACCOUNT_NUMBER, 25.0))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Account is not active");
 
         verify(accountRepository, never()).save(any(BankAccount.class));
         verifyNoInteractions(transactionRepository);
@@ -378,10 +385,15 @@ class TransactionServiceTests {
 
         sender.setAccountStatus(BankAccount.AccountStatus.FROZEN);
         assertThatThrownBy(() -> service.transfer(ACCOUNT_NUMBER, RECEIVER_ACCOUNT_NUMBER, 10.0))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("Account is not active");
+                .isInstanceOf(AccountFrozenException.class)
+                .hasMessage("Account is frozen. Contact administrator.");
 
         sender.setAccountStatus(BankAccount.AccountStatus.ACTIVE);
+        receiver.setAccountStatus(BankAccount.AccountStatus.FROZEN);
+        assertThatThrownBy(() -> service.transfer(ACCOUNT_NUMBER, RECEIVER_ACCOUNT_NUMBER, 10.0))
+                .isInstanceOf(AccountFrozenException.class)
+                .hasMessage("Account is frozen. Contact administrator.");
+
         receiver.setAccountStatus(BankAccount.AccountStatus.CLOSED);
         assertThatThrownBy(() -> service.transfer(ACCOUNT_NUMBER, RECEIVER_ACCOUNT_NUMBER, 10.0))
                 .isInstanceOf(IllegalStateException.class)

@@ -1,0 +1,17 @@
+spring.datasource.url=jdbc:mysql://127.0.0.1:3306/intelligent_banking_test_db
+spring.datasource.username=bankhub_test
+spring.datasource.password=
+
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect
+
+app.jwtSecret=
+app.admin.email=admin@bankhub.test
+app.admin.password=
+app.testdata.users.purnesh.password=
+app.testdata.users.manoj.password=
+app.testdata.users.navya.password=
+
+# Optional Groq case brief configuration; keep API keys in the environment.
+app.ai.api-key=${AI_API_KEY:}
+app.ai.model=${AI_MODEL:openai/gpt-oss-120b}

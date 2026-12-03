@@ -25,6 +25,9 @@ An authenticated full-stack banking platform built with Spring Boot and React. T
   - transaction size relative to account balance, and
   - daily transfer-limit usage
 - Prioritized administrator anomaly queue with risk scores and contributing factors
+- Administrator anomaly approval/freezing with reviewer and timestamp audit fields
+- Frozen-account transaction blocks and administrator status toggles
+- Optional Groq AI case briefs for high-priority anomalies, with deterministic fallback when unavailable
 - OpenAPI documentation through Swagger UI
 - Automated backend and frontend validation through GitHub Actions
 
@@ -134,7 +137,13 @@ $env:DB_URL = "jdbc:mysql://localhost:3306/intelligent_banking_db"
 $env:DB_USER = "root"
 $env:DB_PASSWORD = "your-database-password"
 $env:JWT_SECRET = "replace-with-a-secure-secret-at-least-256-bits-long"
+$env:AI_API_KEY = "your-groq-api-key"
+$env:AI_MODEL = "openai/gpt-oss-120b"
 ```
+
+`AI_API_KEY` is optional; when it is missing or Groq is unavailable, case briefs
+use the deterministic risk factors. `AI_MODEL` defaults to
+`openai/gpt-oss-120b`.
 
 The example configuration is available at:
 
@@ -157,6 +166,38 @@ BCrypt hash. If either property is blank, admin seeding is skipped. If the
 email already belongs to a user, the seeder skips it rather than changing that
 user's role. Admins sign in through the same login page as other users. Never
 commit real admin credentials.
+
+### Isolated manual-test database
+
+Manual test fixtures use the separate `intelligent_banking_test_db` schema on
+local MySQL, never the `intelligent_banking_db` production/default schema. The
+test profile uses a dedicated MySQL account with access only to the test schema.
+Create it in MySQL Workbench or a MySQL shell:
+
+```sql
+CREATE DATABASE IF NOT EXISTS intelligent_banking_test_db
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'bankhub_test'@'localhost' IDENTIFIED BY 'your-test-database-password';
+GRANT ALL PRIVILEGES ON intelligent_banking_test_db.* TO 'bankhub_test'@'localhost';
+```
+
+Copy `src/main/resources/application-testdata.properties.example` to
+`src/main/resources/application-testdata.properties` and set its database
+password, JWT signing secret, admin password, and three user passwords. The
+profile file is ignored by Git. Start the app with the test profile:
+
+```powershell
+$env:SPRING_PROFILES_ACTIVE = "testdata"
+.\mvnw.cmd spring-boot:run
+```
+
+The test-data seeder runs only under this profile and refuses to seed unless
+the configured JDBC URL is exactly the local `intelligent_banking_test_db`
+schema. It creates the three requested regular users, active accounts, deposits,
+withdrawals, and paired transfers; the activity includes an anomaly-queue
+example. It also seeds the configured test admin. Passwords are BCrypt-hashed.
+The seeder is idempotent and skips the fixture set after the users have been
+created.
 
 The backend listens on port `8080` by default.
 
@@ -253,9 +294,13 @@ Administrator endpoints are protected by role-based authorization.
 | `POST` | `/api/admin/users/{userId}/lock` | Lock a user |
 | `POST` | `/api/admin/accounts/{accountNumber}/freeze` | Freeze an account |
 | `POST` | `/api/admin/accounts/{accountNumber}/unfreeze` | Unfreeze an account |
+| `PATCH` | `/api/admin/accounts/{id}/status` | Set account status to `ACTIVE` or `FROZEN` |
 | `POST` | `/api/admin/accounts/{accountNumber}/close` | Close an account |
 | `POST` | `/api/admin/reset-daily-limits` | Reset daily transfer usage |
 | `GET` | `/api/admin/insights/anomaly-queue` | Retrieve explainable anomaly items |
+| `POST` | `/api/admin/anomalies/{id}/approve` | Approve a flagged transaction |
+| `POST` | `/api/admin/anomalies/{id}/freeze` | Freeze its source account and mark it reviewed |
+| `POST` | `/api/admin/anomalies/{id}/case-brief` | Generate a case brief for a `HIGH` priority anomaly |
 
 ## API Documentation
 
