@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { accountAPI } from '../services/api';
@@ -16,6 +16,14 @@ const Withdraw = () => {
   const [loading, setLoading] = useState(false);
   const [accountsLoading, setAccountsLoading] = useState(true);
   const [error, setError] = useState('');
+  const idempotencyKeyRef = useRef(null);
+
+  const getIdempotencyKey = () => {
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current = crypto.randomUUID();
+    }
+    return idempotencyKeyRef.current;
+  };
 
   useEffect(() => {
     const loadAccounts = async () => {
@@ -52,6 +60,7 @@ const Withdraw = () => {
 
   const handleChange = (event) => {
     const { name, value } = event.target;
+    idempotencyKeyRef.current = null;
     setFormData(prev => ({
       ...prev,
       [name]: value
@@ -101,7 +110,7 @@ const Withdraw = () => {
         amount: submittedAmount
       };
 
-      const result = await accountAPI.withdraw(payload);
+      const result = await accountAPI.withdraw(payload, getIdempotencyKey());
       setResponse({
         ...result.data,
         transactionAmount: submittedAmount
@@ -115,6 +124,7 @@ const Withdraw = () => {
         ...prev,
         amount: ''
       }));
+      idempotencyKeyRef.current = null;
     } catch (err) {
       const message = err.response?.data?.message || 'Withdrawal failed. Please try again.';
       setError(message);
@@ -125,6 +135,7 @@ const Withdraw = () => {
 
   const resetForm = () => {
     setError('');
+    idempotencyKeyRef.current = null;
     setResponse(null);
     setFormData({
       accountNumber: accounts.length === 1 ? String(accounts[0].accountNumber) : '',
@@ -134,6 +145,7 @@ const Withdraw = () => {
 
   const isBusy = loading || accountsLoading;
   const setQuickAmount = (value) => {
+    idempotencyKeyRef.current = null;
     setFormData(prev => ({
       ...prev,
       amount: String(value)

@@ -33,4 +33,14 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
             @Param("accountNumber") Long accountNumber,
             Pageable pageable
     );
+
+    @Query("""
+            SELECT t FROM Transaction t
+            WHERE t.fromAccount.user.id = :userId OR t.toAccount.user.id = :userId
+            ORDER BY t.createdAt DESC
+            """)
+    List<Transaction> findRecentTransactionsByUserId(
+            @Param("userId") Long userId,
+            Pageable pageable
+    );
 }

@@ -19,6 +19,20 @@ public interface BankAccountRepository extends JpaRepository<BankAccount, Long> 
     @Query("SELECT ba FROM BankAccount ba WHERE ba.user.email = :email")
     List<BankAccount> findByUserEmail(@Param("email") String email);
 
+    @Query("""
+            SELECT COALESCE(SUM(ba.dailyTransferUsed), 0.0)
+            FROM BankAccount ba
+            WHERE ba.user.id = :userId AND ba.accountStatus = 'ACTIVE'
+            """)
+    Double sumDailyTransferUsedForActiveAccounts(@Param("userId") Long userId);
+
+    @Query("""
+            SELECT COALESCE(SUM(ba.dailyTransferLimit), 0.0)
+            FROM BankAccount ba
+            WHERE ba.user.id = :userId AND ba.accountStatus = 'ACTIVE'
+            """)
+    Double sumDailyTransferLimitForActiveAccounts(@Param("userId") Long userId);
+
     @Query("SELECT ba FROM BankAccount ba WHERE ba.accountStatus = 'ACTIVE' ORDER BY ba.createdAt DESC")
     Page<BankAccount> findAllActiveAccounts(Pageable pageable);
 

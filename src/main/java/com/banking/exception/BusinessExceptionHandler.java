@@ -22,4 +22,12 @@ public class BusinessExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ApiErrorResponse(exception.getMessage()));
     }
+
+    @ExceptionHandler(StepUpVerificationException.class)
+    public ResponseEntity<ApiErrorResponse> handleStepUpVerification(
+            StepUpVerificationException exception
+    ) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(new ApiErrorResponse(exception.getMessage()));
+    }
 }

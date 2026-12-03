@@ -9,9 +9,14 @@ import com.banking.exception.InsufficientBalanceException;
 import com.banking.exception.InvalidAmountException;
 import com.banking.repository.BankAccountRepository;
 import com.banking.repository.TransactionRepository;
+import com.banking.repository.UserRepository;
 import com.banking.security.OwnershipAuthorizationService;
+import com.banking.exception.StepUpVerificationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.LocalDateTime;
 
@@ -22,15 +27,30 @@ public class TransactionService {
     private final BankAccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
     private final OwnershipAuthorizationService ownershipAuthorizationService;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public TransactionService(
+            BankAccountRepository accountRepository,
+            TransactionRepository transactionRepository,
+            OwnershipAuthorizationService ownershipAuthorizationService,
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder
+    ) {
+        this.accountRepository = accountRepository;
+        this.transactionRepository = transactionRepository;
+        this.ownershipAuthorizationService = ownershipAuthorizationService;
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+    }
 
     public TransactionService(
             BankAccountRepository accountRepository,
             TransactionRepository transactionRepository,
             OwnershipAuthorizationService ownershipAuthorizationService
     ) {
-        this.accountRepository = accountRepository;
-        this.transactionRepository = transactionRepository;
-        this.ownershipAuthorizationService = ownershipAuthorizationService;
+        this(accountRepository, transactionRepository, ownershipAuthorizationService, null, null);
     }
 
     public BankAccountResponse deposit(Long accountNumber, Double amount) {
@@ -135,6 +155,15 @@ public class TransactionService {
         Long toAccountNumber,
         Double amount
 ) {
+        return transfer(fromAccountNumber, toAccountNumber, amount, null);
+    }
+
+    public BankAccountResponse transfer(
+        Long fromAccountNumber,
+        Long toAccountNumber,
+        Double amount,
+        String confirmPassword
+) {
         if (fromAccountNumber == null || toAccountNumber == null) {
     throw new InvalidAmountException(
             "Both sender and receiver accounts are required"
@@ -179,6 +208,8 @@ public class TransactionService {
                 "Daily transfer limit exceeded"
         );
     }
+
+    verifyStepUpIfRequired(sender, amount, confirmPassword);
 
     Double senderBalanceBefore = sender.getBalance();
     Double receiverBalanceBefore = receiver.getBalance();
@@ -235,4 +266,33 @@ public class TransactionService {
 
     return toResponse(savedSender);
 }
+
+    private void verifyStepUpIfRequired(
+            BankAccount sender,
+            double amount,
+            String confirmPassword
+    ) {
+        double remainingLimit = sender.getDailyTransferLimit() - sender.getDailyTransferUsed();
+        boolean highValue = amount >= 25_000 || amount >= remainingLimit * 0.8;
+        if (!highValue) {
+            return;
+        }
+        if (confirmPassword == null || confirmPassword.isBlank()) {
+            throw new StepUpVerificationException(
+                    "Password confirmation required for high-value transfer"
+            );
+        }
+
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (userRepository == null || passwordEncoder == null || authentication == null
+                || !authentication.isAuthenticated()) {
+            throw new IllegalStateException("Step-up verification is unavailable");
+        }
+        boolean validPassword = userRepository.findByEmail(authentication.getName())
+                .map(user -> passwordEncoder.matches(confirmPassword, user.getPassword()))
+                .orElse(false);
+        if (!validPassword) {
+            throw new StepUpVerificationException("Invalid password");
+        }
+    }
 }

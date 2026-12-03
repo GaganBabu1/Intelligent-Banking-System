@@ -10,6 +10,7 @@ import com.banking.exception.InsufficientBalanceException;
 import com.banking.exception.InvalidAmountException;
 import com.banking.repository.BankAccountRepository;
 import com.banking.repository.TransactionRepository;
+import com.banking.repository.UserRepository;
 import com.banking.security.OwnershipAuthorizationService;
 import com.banking.services.TransactionService;
 import org.junit.jupiter.api.AfterEach;
@@ -20,6 +21,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 import java.util.Optional;
@@ -27,6 +29,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -43,17 +46,28 @@ class TransactionServiceTests {
 
     private BankAccountRepository accountRepository;
     private TransactionRepository transactionRepository;
+    private UserRepository userRepository;
+    private PasswordEncoder passwordEncoder;
     private TransactionService service;
 
     @BeforeEach
     void setUp() {
         accountRepository = mock(BankAccountRepository.class);
         transactionRepository = mock(TransactionRepository.class);
+        userRepository = mock(UserRepository.class);
+        passwordEncoder = mock(PasswordEncoder.class);
         service = new TransactionService(
                 accountRepository,
                 transactionRepository,
-                new OwnershipAuthorizationService(accountRepository)
+                new OwnershipAuthorizationService(accountRepository),
+                userRepository,
+                passwordEncoder
         );
+        User authenticatedUser = new User();
+        authenticatedUser.setEmail("owner@example.com");
+        authenticatedUser.setPassword("encoded-password");
+        when(userRepository.findByEmail(anyString())).thenReturn(Optional.of(authenticatedUser));
+        when(passwordEncoder.matches(anyString(), anyString())).thenReturn(true);
         var authentication = new UsernamePasswordAuthenticationToken(
                 "owner@example.com",
                 null,
@@ -283,7 +297,12 @@ class TransactionServiceTests {
         when(accountRepository.save(any(BankAccount.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        BankAccountResponse response = service.transfer(ACCOUNT_NUMBER, RECEIVER_ACCOUNT_NUMBER, 30.0);
+        BankAccountResponse response = service.transfer(
+                ACCOUNT_NUMBER,
+                RECEIVER_ACCOUNT_NUMBER,
+                30.0,
+                "test-password"
+        );
 
         assertThat(sender.getBalance()).isEqualTo(70.0);
         assertThat(sender.getDailyTransferUsed()).isEqualTo(50.0);
