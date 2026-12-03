@@ -1,14 +1,18 @@
 package com.banking.services;
 
 import com.banking.dto.BankAccountResponse;
+import com.banking.dto.TransactionDTO;
 import com.banking.dto.UserDTO;
 import com.banking.entity.BankAccount;
+import com.banking.entity.Transaction;
 import com.banking.entity.User;
 import com.banking.repository.BankAccountRepository;
+import com.banking.repository.TransactionRepository;
 import com.banking.repository.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,15 +25,18 @@ public class AdminService {
 
     private final UserRepository userRepository;
     private final BankAccountRepository bankAccountRepository;
+    private final TransactionRepository transactionRepository;
     private final AccountService accountService;
 
     public AdminService(
             UserRepository userRepository,
             BankAccountRepository bankAccountRepository,
+            TransactionRepository transactionRepository,
             AccountService accountService
     ) {
         this.userRepository = userRepository;
         this.bankAccountRepository = bankAccountRepository;
+        this.transactionRepository = transactionRepository;
         this.accountService = accountService;
     }
 
@@ -50,6 +57,17 @@ public class AdminService {
 
         return bankAccountRepository.findAll(pageable)
                 .map(this::toAccountResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<TransactionDTO> getAllTransactions(int page, int size) {
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("createdAt").descending()
+        );
+
+        return transactionRepository.findAll(pageable).map(this::toTransactionDTO);
     }
 
     @Transactional(readOnly = true)
@@ -154,6 +172,26 @@ public class AdminService {
                 account.getUpdatedAt(),
                 account.getFreezeDate(),
                 account.getFreezeReason()
+        );
+    }
+
+    private TransactionDTO toTransactionDTO(Transaction transaction) {
+        return new TransactionDTO(
+                transaction.getId(),
+                transaction.getTransactionRef(),
+                transaction.getFromAccount() != null
+                        ? transaction.getFromAccount().getAccountNumber()
+                        : null,
+                transaction.getToAccount() != null
+                        ? transaction.getToAccount().getAccountNumber()
+                        : null,
+                transaction.getAmount(),
+                transaction.getType().toString(),
+                transaction.getStatus().toString(),
+                transaction.getCreatedAt(),
+                transaction.getDescription(),
+                transaction.getBalanceBefore(),
+                transaction.getBalanceAfter()
         );
     }
 }

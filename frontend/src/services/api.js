@@ -138,6 +138,8 @@ const MOCK_ANOMALY_QUEUE = Object.freeze([
 
 export const adminAPI = {
   getAllUsers: () => api.get('/admin/users'),
+  getAllTransactions: (page = 0, size = 20) =>
+    api.get(`/admin/transactions?page=${page}&size=${size}`),
   getStatistics: () => api.get('/admin/statistics'),
   resetDailyLimits: () => api.post('/admin/reset-daily-limits'),
   getAnomalyQueue: () => api.get('/admin/insights/anomaly-queue'),

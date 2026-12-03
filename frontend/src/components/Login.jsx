@@ -44,9 +44,9 @@ const Login = () => {
     setLoading(true);
 
     try {
-      await login(email, password);
+      const authenticatedUser = await login(email, password);
       showSuccess('Login successful! Welcome back.');
-      navigate('/');
+      navigate(authenticatedUser.role === 'ADMIN' ? '/admin' : '/');
     } catch (err) {
       const errorMsg = err.error || err.message || 'Login failed';
       showError(errorMsg);

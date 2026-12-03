@@ -142,6 +142,22 @@ The example configuration is available at:
 src/main/resources/application.properties.example
 ```
 
+For local development, copy the example to
+`src/main/resources/application.properties` (this local file is ignored by Git)
+and set the admin properties there:
+
+```properties
+app.admin.email=admin@example.com
+app.admin.password=replace-with-a-strong-admin-password
+```
+
+On startup, the backend creates an initial `ADMIN` user if both properties are
+set and that email is not already registered. The password is stored as a
+BCrypt hash. If either property is blank, admin seeding is skipped. If the
+email already belongs to a user, the seeder skips it rather than changing that
+user's role. Admins sign in through the same login page as other users. Never
+commit real admin credentials.
+
 The backend listens on port `8080` by default.
 
 ## Run the Backend
@@ -231,6 +247,7 @@ Administrator endpoints are protected by role-based authorization.
 |---|---|---|
 | `GET` | `/api/admin/users` | List users |
 | `GET` | `/api/admin/accounts` | List accounts |
+| `GET` | `/api/admin/transactions` | List transactions |
 | `GET` | `/api/admin/statistics` | Retrieve system statistics |
 | `POST` | `/api/admin/users/{userId}/disable` | Disable a user |
 | `POST` | `/api/admin/users/{userId}/lock` | Lock a user |

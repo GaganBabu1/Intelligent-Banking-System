@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import ToastContainer from './components/ToastContainer';
 import ProtectedRoute from './components/ProtectedRoute';
+import AdminRoute from './components/AdminRoute';
 import Layout from './components/Layout';
 
 // Auth Pages
@@ -26,8 +27,9 @@ import AdminDashboard from './components/AdminDashboard';
 import './App.css';
 
 const HomeRoute = () => {
-  const { isAuthenticated } = useAuth();
-  return isAuthenticated ? <Dashboard /> : <Welcome />;
+  const { isAuthenticated, user } = useAuth();
+  if (!isAuthenticated) return <Welcome />;
+  return user?.role === 'ADMIN' ? <Navigate to="/admin" replace /> : <Dashboard />;
 };
 
 function App() {
@@ -48,7 +50,7 @@ function App() {
               path="/" 
               element={
                 <HomeRoute />
-              } 
+              }
             />
             <Route 
               path="/accounts" 
@@ -108,28 +110,44 @@ function App() {
             />
 
             {/* Protected Admin Routes */}
-            <Route 
-              path="/admin" 
+            <Route
+              path="/admin"
               element={
-                <ProtectedRoute requiredRole="ADMIN">
+                <AdminRoute>
                   <AdminDashboard />
-                </ProtectedRoute>
-              } 
+                </AdminRoute>
+              }
             />
-            <Route 
-              path="/admin/users" 
+            <Route
+              path="/admin/users"
               element={
-                <ProtectedRoute requiredRole="ADMIN">
+                <AdminRoute>
                   <AdminDashboard />
-                </ProtectedRoute>
-              } 
+                </AdminRoute>
+              }
             />
-            <Route 
-              path="/admin/accounts" 
+            <Route
+              path="/admin/accounts"
               element={
-                <ProtectedRoute requiredRole="ADMIN">
+                <AdminRoute>
                   <AdminDashboard />
-                </ProtectedRoute>
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/admin/transactions"
+              element={
+                <AdminRoute>
+                  <AdminDashboard />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/admin/audit"
+              element={
+                <AdminRoute>
+                  <AdminDashboard />
+                </AdminRoute>
               } 
             />
 

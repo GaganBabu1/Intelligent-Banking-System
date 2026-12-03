@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useState } from 'react';
 import Brand from './Brand';
+import AdminShell from './AdminShell';
 
 const Layout = ({ children }) => {
   const location = useLocation();
@@ -26,6 +27,10 @@ const Layout = ({ children }) => {
   }
 
   const isAdmin = user?.role === 'ADMIN';
+
+  if (isAdmin && location.pathname.startsWith('/admin')) {
+    return <AdminShell>{children}</AdminShell>;
+  }
 
   return (
     <div className="app-container">

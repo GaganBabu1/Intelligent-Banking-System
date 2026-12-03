@@ -2,6 +2,7 @@ package com.banking.controller;
 
 import com.banking.dto.BankAccountResponse;
 import com.banking.dto.UserDTO;
+import com.banking.dto.TransactionDTO;
 import com.banking.services.AdminService;
 import com.banking.dto.TransactionAnomalyResponse;
 import com.banking.services.AnomalyDetectionService;
@@ -53,6 +54,14 @@ public class AdminController {
         return ResponseEntity.ok(
                 adminService.getAllAccounts(page, size)
         );
+    }
+
+    @GetMapping("/transactions")
+    public ResponseEntity<Page<TransactionDTO>> getAllTransactions(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        return ResponseEntity.ok(adminService.getAllTransactions(page, size));
     }
 
     @GetMapping("/statistics")

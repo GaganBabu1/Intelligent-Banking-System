@@ -40,4 +40,16 @@ class AnomalyControllerSecurityTests {
         mockMvc.perform(get("/api/admin/insights/anomaly-queue"))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void onlyAdminsCanReadAllTransactions() throws Exception {
+        mockMvc.perform(get("/api/admin/transactions")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray());
+
+        mockMvc.perform(get("/api/admin/transactions")
+                        .with(user("user").roles("USER")))
+                .andExpect(status().isForbidden());
+    }
 }
