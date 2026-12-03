@@ -1,0 +1,553 @@
+.ledger-page,
+.account-page {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  color: var(--text-primary);
+}
+
+.ledger-page *,
+.ledger-page *::before,
+.ledger-page *::after,
+.account-page *,
+.account-page *::before,
+.account-page *::after {
+  box-shadow: none;
+}
+
+.ledger-page-header,
+.account-page-header {
+  margin-bottom: 2rem;
+}
+
+.ledger-page-header h1,
+.account-page-header h1 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.ledger-page-header p,
+.account-page-header p {
+  margin-top: 0.45rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.ledger-filter-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(130px, 1fr)) minmax(190px, 1.5fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 20px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 12px 16px;
+}
+
+.ledger-filter-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ledger-filter-field label {
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+}
+
+.ledger-filter-field input,
+.ledger-filter-field select,
+.ledger-page-size select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  outline: none;
+  background: var(--input-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 0.55rem 0.7rem;
+}
+
+.ledger-filter-field input:focus,
+.ledger-filter-field select:focus,
+.ledger-page-size select:focus {
+  border-color: var(--text-primary);
+}
+
+.ledger-filter-field input::placeholder {
+  color: var(--input-placeholder);
+}
+
+.ledger-filter-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.ledger-secondary-button {
+  min-height: 40px;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-primary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0.5rem 0.8rem;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.ledger-secondary-button:hover:not(:disabled) {
+  border-color: var(--hairline-hover);
+  background: var(--surface-hover);
+}
+
+.ledger-secondary-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.ledger-table-card {
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.ledger-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.ledger-table {
+  width: 100%;
+  min-width: 820px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.ledger-table thead {
+  background: #1C2128;
+}
+
+.ledger-table th {
+  border-bottom: 1px solid var(--hairline);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.045em;
+  padding: 15px 20px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ledger-table td {
+  border-bottom: 1px solid var(--hairline);
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  padding: 16px 20px;
+  vertical-align: middle;
+}
+
+.ledger-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ledger-table tbody tr:hover {
+  background: var(--surface-hover);
+}
+
+.ledger-date,
+.ledger-reference {
+  white-space: nowrap;
+}
+
+.ledger-mono,
+.ledger-type,
+.ledger-amount,
+.ledger-status {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger-type {
+  font-size: 0.76rem;
+  letter-spacing: 0.015em;
+}
+
+.ledger-reference {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ledger-amount {
+  white-space: nowrap;
+}
+
+.ledger-credit {
+  color: var(--positive) !important;
+}
+
+.ledger-align-right {
+  text-align: right !important;
+}
+
+.ledger-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-size: 0.68rem;
+  line-height: 1;
+  padding: 6px 9px;
+  white-space: nowrap;
+}
+
+.ledger-status-success {
+  border-color: var(--positive-border);
+  background: var(--positive-background);
+  color: var(--positive);
+}
+
+.ledger-empty-state {
+  display: flex;
+  min-height: 220px;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  padding: 28px;
+  text-align: center;
+}
+
+.ledger-empty-state p {
+  margin: 0;
+}
+
+.ledger-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.ledger-page-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+
+.ledger-page-summary span:first-child {
+  font-size: 0.86rem;
+}
+
+.ledger-page-summary span:last-child {
+  font-size: 0.72rem;
+}
+
+.ledger-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ledger-page-size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+}
+
+.ledger-page-size select {
+  width: auto;
+  min-height: 40px;
+}
+
+.ledger-alert,
+.account-page-alert {
+  margin-bottom: 16px;
+  border: 1px solid var(--error-border);
+  border-radius: 6px;
+  background: var(--error-background);
+  color: var(--error-text);
+  padding: 12px 14px;
+  font-size: 0.86rem;
+}
+
+.account-profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(260px, 2fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.account-page-card {
+  min-width: 0;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.account-personal-card {
+  padding: 28px;
+}
+
+.account-security-card {
+  padding: 24px;
+}
+
+.account-page-card h2 {
+  margin: 0 0 20px;
+  color: var(--text-primary);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.account-profile-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.account-profile-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.account-profile-field-full {
+  grid-column: 1 / -1;
+}
+
+.account-profile-field label {
+  color: var(--text-secondary);
+  font-size: 0.83rem;
+}
+
+.account-profile-field input,
+.account-profile-field textarea {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  outline: none;
+  background: var(--input-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 0.7rem 0.8rem;
+  resize: vertical;
+}
+
+.account-profile-field input:focus,
+.account-profile-field textarea:focus {
+  border-color: var(--text-primary);
+}
+
+.account-profile-field input:disabled,
+.account-profile-field textarea:disabled {
+  opacity: 0.65;
+}
+
+.account-profile-field small {
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+}
+
+.account-page-primary-button,
+.account-page-secondary-button {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 20px;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.account-page-primary-button {
+  border: 1px solid var(--cta-primary);
+  background: var(--cta-primary);
+  color: var(--cta-primary-text);
+}
+
+.account-page-primary-button:hover:not(:disabled) {
+  border-color: var(--cta-primary-hover);
+  background: var(--cta-primary-hover);
+}
+
+.account-page-secondary-button {
+  border: 1px solid var(--hairline);
+  background: var(--input-surface);
+  color: var(--text-primary);
+}
+
+.account-page-secondary-button:hover {
+  background: var(--surface-hover);
+}
+
+.account-page-primary-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.account-security-list {
+  margin: 0;
+}
+
+.account-security-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--hairline);
+  padding: 16px 0;
+}
+
+.account-security-list dt {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.account-security-list dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  text-align: right;
+}
+
+.account-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--positive-border);
+  border-radius: 999px;
+  background: var(--positive-background);
+  color: var(--positive);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  padding: 6px 9px;
+}
+
+.account-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.account-status-disabled {
+  border-color: var(--error-border);
+  background: var(--error-background);
+  color: var(--error-text);
+}
+
+.account-profile-loading,
+.account-profile-unavailable {
+  display: flex;
+  min-height: 220px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  padding: 28px;
+  text-align: center;
+}
+
+.account-profile-unavailable p {
+  margin: 0;
+}
+
+.account-loading-indicator {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--hairline);
+  border-top-color: var(--text-primary);
+  border-radius: 50%;
+  animation: account-page-spin 800ms linear infinite;
+}
+
+@keyframes account-page-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 1040px) {
+  .ledger-filter-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ledger-search-field {
+    grid-column: span 2;
+  }
+
+  .ledger-filter-actions {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 820px) {
+  .account-profile-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .ledger-page-header h1,
+  .account-page-header h1 {
+    font-size: 1.5rem;
+  }
+
+  .ledger-filter-bar {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+
+  .ledger-search-field,
+  .ledger-filter-actions {
+    grid-column: auto;
+  }
+
+  .ledger-filter-actions > button {
+    flex: 1;
+  }
+
+  .ledger-pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .ledger-pagination-controls {
+    flex-wrap: wrap;
+  }
+
+  .account-profile-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .account-profile-field-full {
+    grid-column: auto;
+  }
+
+  .account-personal-card,
+  .account-security-card {
+    padding: 20px;
+  }
+}

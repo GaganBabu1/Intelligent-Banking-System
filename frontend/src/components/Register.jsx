@@ -9,6 +9,7 @@ import {
   validatePassword,
   validatePasswordMatch,
 } from '../utils/validation';
+import Brand from './Brand';
 import '../styles/Auth.css';
 
 const Register = () => {
@@ -108,16 +109,33 @@ const Register = () => {
   };
 
   return (
-    <div className="auth-container">
-      <div className="auth-card">
-        <div className="auth-header">
-          <h1>🏦 Banking System</h1>
-          <h2>Create Account</h2>
-          <p>Join our secure banking platform</p>
+    <main className="auth-screen auth-screen-register">
+      <section className="auth-brand-panel">
+        <Link className="brand-link" to="/" aria-label="BankHub home">
+          <Brand />
+        </Link>
+        <div className="auth-brand-copy">
+          <p className="eyebrow"><span className="eyebrow-dot" /> BANKING, REFINED</p>
+          <h1>Open your private ledger.</h1>
+          <p>Create your BankHub profile to open accounts, track daily transfer limits, and view real-time ledger activity.</p>
+          <ul className="benefit-list">
+            <li><span aria-hidden="true">✓</span>Instant account setup</li>
+            <li><span aria-hidden="true">✓</span>₹1,00,000 daily transfer protection</li>
+            <li><span aria-hidden="true">✓</span>Complete audit history</li>
+          </ul>
         </div>
+      </section>
 
-        <form onSubmit={handleSubmit}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+      <section className="auth-form-panel">
+        <div className="auth-card auth-card-register">
+          <div className="auth-header">
+            <p className="form-kicker">GET STARTED WITH BANKHUB</p>
+            <h2>Create Account</h2>
+            <p>Your private banking profile starts here.</p>
+          </div>
+
+          <form onSubmit={handleSubmit}>
+            <div className="register-grid">
             <div className="form-group">
               <label htmlFor="firstName">First Name *</label>
               <input
@@ -131,7 +149,7 @@ const Register = () => {
                 disabled={loading}
                 aria-invalid={!!errors.firstName}
               />
-              {errors.firstName && <span className="form-hint" style={{ color: 'var(--danger)' }}>⚠️ {errors.firstName}</span>}
+              {errors.firstName && <span className="form-hint form-error">{errors.firstName}</span>}
             </div>
 
             <div className="form-group">
@@ -147,103 +165,97 @@ const Register = () => {
                 disabled={loading}
                 aria-invalid={!!errors.lastName}
               />
-              {errors.lastName && <span className="form-hint" style={{ color: 'var(--danger)' }}>⚠️ {errors.lastName}</span>}
-            </div>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="email">Email Address *</label>
-            <input
-              type="email"
-              id="email"
-              name="email"
-              placeholder="john@example.com"
-              value={formData.email}
-              onChange={handleChange}
-              required
-              disabled={loading}
-              aria-invalid={!!errors.email}
-            />
-            {errors.email && <span className="form-hint" style={{ color: 'var(--danger)' }}>⚠️ {errors.email}</span>}
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="phoneNumber">Phone Number *</label>
-            <input
-              type="tel"
-              id="phoneNumber"
-              name="phoneNumber"
-              placeholder="+1-234-567-8900"
-              value={formData.phoneNumber}
-              onChange={handleChange}
-              required
-              disabled={loading}
-              aria-invalid={!!errors.phoneNumber}
-            />
-            {errors.phoneNumber && <span className="form-hint" style={{ color: 'var(--danger)' }}>⚠️ {errors.phoneNumber}</span>}
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="address">Address</label>
-            <textarea
-              id="address"
-              name="address"
-              placeholder="Your address"
-              value={formData.address}
-              onChange={handleChange}
-              disabled={loading}
-              style={{ minHeight: '80px', resize: 'vertical' }}
-            />
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-            <div className="form-group">
-              <label htmlFor="password">Password *</label>
-              <input
-                type="password"
-                id="password"
-                name="password"
-                placeholder="Min 8 characters"
-                value={formData.password}
-                onChange={handleChange}
-                required
-                disabled={loading}
-                aria-invalid={!!errors.password}
-              />
-              {errors.password && <span className="form-hint" style={{ color: 'var(--danger)' }}>⚠️ {errors.password}</span>}
+              {errors.lastName && <span className="form-hint form-error">{errors.lastName}</span>}
             </div>
 
-            <div className="form-group">
-              <label htmlFor="confirmPassword">Confirm Password *</label>
-              <input
-                type="password"
-                id="confirmPassword"
-                name="confirmPassword"
-                placeholder="Re-enter password"
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                required
-                disabled={loading}
-                aria-invalid={!!errors.confirmPassword}
-              />
-              {errors.confirmPassword && <span className="form-hint" style={{ color: 'var(--danger)' }}>⚠️ {errors.confirmPassword}</span>}
+              <div className="form-group">
+                <label htmlFor="email">Email Address *</label>
+                <input
+                  type="email"
+                  id="email"
+                  name="email"
+                  placeholder="john@example.com"
+                  value={formData.email}
+                  onChange={handleChange}
+                  required
+                  disabled={loading}
+                  aria-invalid={!!errors.email}
+                />
+                {errors.email && <span className="form-hint form-error">{errors.email}</span>}
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="phoneNumber">Phone Number *</label>
+                <input
+                  type="tel"
+                  id="phoneNumber"
+                  name="phoneNumber"
+                  placeholder="+1-234-567-8900"
+                  value={formData.phoneNumber}
+                  onChange={handleChange}
+                  required
+                  disabled={loading}
+                  aria-invalid={!!errors.phoneNumber}
+                />
+                {errors.phoneNumber && <span className="form-hint form-error">{errors.phoneNumber}</span>}
+              </div>
+
+              <div className="form-group form-group-wide">
+                <label htmlFor="address">Address</label>
+                <textarea
+                  id="address"
+                  name="address"
+                  placeholder="Your address"
+                  value={formData.address}
+                  onChange={handleChange}
+                  disabled={loading}
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="password">Password *</label>
+                <input
+                  type="password"
+                  id="password"
+                  name="password"
+                  placeholder="Min 8 characters"
+                  value={formData.password}
+                  onChange={handleChange}
+                  required
+                  disabled={loading}
+                  aria-invalid={!!errors.password}
+                />
+                {errors.password && <span className="form-hint form-error">{errors.password}</span>}
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="confirmPassword">Confirm Password *</label>
+                <input
+                  type="password"
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  placeholder="Re-enter password"
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  required
+                  disabled={loading}
+                  aria-invalid={!!errors.confirmPassword}
+                />
+                {errors.confirmPassword && <span className="form-hint form-error">{errors.confirmPassword}</span>}
+              </div>
             </div>
+
+            <button type="submit" className="button button-primary auth-submit" disabled={loading}>
+              {loading ? 'Creating Account...' : 'Create Account'}
+            </button>
+          </form>
+
+          <div className="auth-footer">
+            <p>Already have an account? <Link to="/login">Sign In</Link></p>
           </div>
-
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={loading}
-          >
-            {loading ? 'Creating Account...' : 'Create Account'}
-          </button>
-        </form>
-
-        <div className="auth-footer">
-          <p>Already have an account? <Link to="/login">Login here</Link></p>
         </div>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 };
 
