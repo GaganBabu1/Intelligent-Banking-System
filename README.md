@@ -8,8 +8,6 @@ A full-stack banking platform with role-based access control, idempotent transac
 
 ## Screenshots
 
-| User Dashboard & AI Ledger Insights | Step-Up Verification (`/transfer`) | Admin Anomaly Queue (`/admin/audit`) |
-| :---: | :---: | :---: |
 | ![Dashboard](./frontend/public/screenshots/Dashboard.png) | ![Step-Up Modal](./frontend/public/screenshots/stepu-up-modal.png) | ![Admin Audit](./frontend/public/screenshots/admin-audit.png) |
 
 ---
@@ -70,7 +68,19 @@ mvn spring-boot:run
 cd frontend && npm install && npm run dev
 ```
 
+<<<<<<< HEAD
 ### 4. Test
 ```bash
 mvn test
 ```
+=======
+### 3. Run Frontend
+cd frontend
+npm install
+npm run dev
+
+### 4 Testing 
+The backend includes 61 automated JUnit/MockMvc tests covering ownership authorization, frozen/closed account state-machine guards, Idempotency-Key deduplication, step-up password verification, and Groq fallback resilience.
+
+mvn test
+>>>>>>> 71248ba13c1a184a0bc815123d74b00ccc6393ae
